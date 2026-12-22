@@ -25,7 +25,8 @@ def build_activated_env(prefix: Path) -> dict[str, str]:
     activation = activator.build_activate(str(prefix))
 
     env = os.environ.copy()
-    env.update(activation.get("export_vars", {}))
+    # conda returns some values, such as CONDA_SHLVL, as integers.
+    env.update({k: str(v) for k, v in activation.get("export_vars", {}).items()})
     for var in activation.get("unset_vars", []):
         env.pop(var, None)
     return env
