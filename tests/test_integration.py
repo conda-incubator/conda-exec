@@ -34,6 +34,14 @@ def test_exec_end_to_end_with_binary(conda_cli: CondaCLIFixture):
 
 
 @pytest.mark.usefixtures("exec_home")
+def test_exec_end_to_end_with_python_tool(conda_cli: CondaCLIFixture):
+    _, _, code = conda_cli(
+        "exec", "-c", "conda-forge", "pycodestyle", "--", "--version"
+    )
+    assert code == 0
+
+
+@pytest.mark.usefixtures("exec_home")
 def test_exec_list_empty(conda_cli: CondaCLIFixture):
     out, err, code = conda_cli("exec", "--list")
     assert code == 0

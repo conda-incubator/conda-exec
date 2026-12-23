@@ -376,7 +376,7 @@ def test_execute_run_refresh_removes_cache(
 ):
     removed: list[str] = []
     monkeypatch.setattr(
-        "conda_exec.cache.CacheManager.remove",
+        "conda_exec.cache.CacheManager.remove_all",
         lambda self, key: removed.append(key),
     )
     monkeypatch.setattr(

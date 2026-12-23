@@ -63,62 +63,58 @@ standard conda prefix directory:
 ```
 ~/.conda/exec/
   envs/
-    ruff--a1b2c3d4e5f6g7h8/
+    ruff--a1b2c3d4e5f60718293a4b5c/
+      .conda-exec-complete
       bin/
         ruff
       conda-meta/
         history
         ruff-0.4.1-py312h...json
         ...
-    black--9f8e7d6c5b4a3210/
+    black--9f8e7d6c5b4a321001234567/
       ...
-    script--f1e2d3c4b5a69870/
+    script--f1e2d3c4b5a6987089abcdef/
       ...
 ```
 
-The `conda-meta/` subdirectory serves double duty. It marks the environment
-as valid (both `get_or_create` and `exists` check for its presence) and it
-stores package records that conda's
-{py:class}`~conda.core.prefix_data.PrefixData` can read for the `--list`
-command.
+Directory names are the cache key followed by 8 random hex characters. The
+`.conda-exec-complete` file marks a finished install, and `conda-meta/` stores
+the package records that conda's
+{py:class}`~conda.core.prefix_data.PrefixData` reads for the `--list` command.
 
-## Atomic environment creation
+## Environment creation
 
-Creating a conda environment involves downloading and extracting packages,
-which can fail partway through. A partially extracted environment must not
-be visible as a valid cache entry.
+conda writes the path of an environment into the files it installs, such as
+the first line of Python scripts. Renaming an environment afterwards breaks
+those files, so conda-exec installs every environment where it will stay:
 
-conda-exec prevents this with a three-step creation pattern:
+1. Create a new directory named after the cache key and a random suffix
+2. Solve dependencies and install packages into it
+3. Create the `.conda-exec-complete` file
 
-1. Create a temporary directory in the envs directory using `tempfile.mkdtemp` (prefixed with `.tmp-`)
-2. Solve dependencies and extract packages into this temporary prefix
-3. Rename the temporary directory to the final cache key path
+Only directories with that file are used. If the solve or install fails, the
+directory is removed. If the process is killed, an unfinished directory can
+stay behind, but conda-exec never runs tools from it.
 
-Because a same-filesystem rename is atomic, no other process can observe a
-half-built environment at the final path. If the solve or extraction fails,
-the temporary directory is cleaned up with `rm_rf`.
-
-There is one edge case worth understanding: concurrent creation. If two
-processes try to create the same environment simultaneously, both may solve
-independently, but only one rename succeeds. The other process checks
-whether the final path now exists with a valid `conda-meta/` directory. If
-it does, the temporary copy is discarded and the existing environment is
-used. If the final path still does not exist, the error is re-raised.
+Two processes can create the same environment at the same time, because each
+one installs into its own directory. The one that finishes second removes its
+copy and uses the other one. If both finish at the same moment, both copies
+stay and age-based cleanup removes the unused one later.
 
 ## Cache hits and misses
 
 The `get_or_create` method implements the fast path:
 
-1. Compute the prefix path from the cache key
-2. Check if the directory exists and contains a `conda-meta/` subdirectory (two `stat` calls)
+1. Compute the cache key
+2. Look for a directory that starts with the key and contains `.conda-exec-complete`
 3. If yes: touch the history file for staleness tracking, return the prefix
 4. If no: run the full solver and transaction pipeline
 
 Cache existence checks deliberately avoid loading
 {py:class}`~conda.core.prefix_data.PrefixData`. Calling `PrefixData` means
 reading and parsing every JSON record in `conda-meta/`, which adds
-measurable latency for large environments. The cache-hit path only checks
-for the prefix directory and `conda-meta/`.
+measurable latency for large environments. The cache-hit path only lists the
+`envs/` directory and checks for the marker file.
 
 {py:class}`~conda.core.prefix_data.PrefixData` is only used in the `--list`
 command, where the metadata (package count, creation time, size) is

@@ -102,13 +102,11 @@ This prevents memory exhaustion if conda-exec is pointed at a large binary file 
 
 ## Atomic file operations
 
-Environment creation uses a temporary directory with atomic rename to prevent two categories of problems:
+Every environment is installed into its own new directory, and conda-exec creates a `.conda-exec-complete` file in it when the install has finished. Tools only run from directories that contain this file.
 
-If the download or extraction fails midway, the temporary directory is cleaned up. No other process can observe a half-built environment at the final cache path, because the final path only appears after the atomic rename succeeds.
+If the download or extraction fails midway, the directory is removed. If the process is killed, the unfinished directory has no `.conda-exec-complete` file and is never used.
 
-If two processes attempt to create the same environment simultaneously, only one rename succeeds. The other process detects the existing valid environment and uses it. This prevents corruption from concurrent writes without requiring explicit file locking, which is notoriously unreliable across platforms and filesystems.
-
-Temporary directories are prefixed with `.tmp-` and are explicitly excluded from cache enumeration in `list_cached()`, so they never appear in `--list` output even if a crash leaves one behind.
+Two processes that create the same environment simultaneously write to different directories, so they can't corrupt each other. This works without file locking, which is notoriously unreliable across platforms and filesystems.
 
 ## No shell activation by default
 
@@ -140,8 +138,8 @@ The isolation also means that cached environments are self-contained conda prefi
 | Shell injection via tool name or args | `subprocess.run` with list arguments; native executables bypass shell parsing |
 | Stale script lock data | Generated input digest must match current script dependency input |
 | Path traversal via cache key | Regex validation + resolved path `is_relative_to()` check |
-| Partial environment on crash | Atomic `tempfile.mkdtemp` + `os.rename` |
+| Partial environment on crash | Only environments with a completion marker are used |
 | Memory exhaustion from large scripts | 10 MB file size limit on script parsing |
 | Activation environment side effects | PATH-only mode by default, activator env vars opt-in via `--activate` |
 | Cross-environment interference | Fully isolated prefixes per spec combination |
-| Concurrent environment creation | Atomic rename with fallback to existing environment |
+| Concurrent environment creation | Separate directory for every install |

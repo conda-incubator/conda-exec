@@ -80,14 +80,12 @@ def solver_calls(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
     """Replace CacheManager.create with a stub that records calls."""
     calls: list[dict] = []
 
-    def create_env(self, key, specs, channels):
-        env_prefix = self.envs_dir / key
-        env_prefix.mkdir(parents=True, exist_ok=True)
+    def create_env(self, env_prefix, specs, channels):
         (env_prefix / "conda-meta").mkdir(exist_ok=True)
         (env_prefix / "conda-meta" / "history").touch()
         (env_prefix / BIN_DIRECTORY).mkdir(exist_ok=True)
+        key = env_prefix.name[:-8]  # without the random part
         calls.append({"key": key, "specs": specs, "channels": channels})
-        return env_prefix
 
     monkeypatch.setattr("conda_exec.cache.CacheManager.create", create_env)
     return calls

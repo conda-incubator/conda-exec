@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from conda.base.context import context
+from conda.exceptions import PackagesNotFoundError
 
 from conda_exec.cache import CacheManager
 from conda_exec.exceptions import SolveError, SolverNotAvailableError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
     from conda_exec.cache import CacheEntry
 
@@ -166,115 +168,129 @@ def test_cache_key_rejects_invalid_tool_name(tmp_path: Path, name: str, match: s
         cm.cache_key(name, [name], ["conda-forge"])
 
 
-def test_create_no_solver_backend(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+@pytest.fixture
+def use_solver(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[Path]]:
+    """Factory that installs a fake solver and returns the prefixes it was given."""
+
+    def install_solver(
+        on_solve: Callable[[], None] = lambda: None,
+        on_execute: Callable[[], None] = lambda: None,
+    ) -> list[Path]:
+        prefixes: list[Path] = []
+
+        class FakeTransaction:
+            def download_and_extract(self):
+                pass
+
+            def execute(self):
+                on_execute()
+
+        class FakeSolver:
+            def __init__(self, prefix, *args, **kwargs):
+                prefixes.append(Path(prefix))
+
+            def solve_for_transaction(self):
+                on_solve()
+                return FakeTransaction()
+
+        monkeypatch.setattr(
+            "conda.base.context.context.plugin_manager.get_cached_solver_backend",
+            lambda name=None: FakeSolver,
+        )
+        return prefixes
+
+    return install_solver
+
+
+def test_get_or_create_no_solver_backend(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     monkeypatch.setattr(
         "conda.base.context.context.plugin_manager.get_cached_solver_backend",
         lambda name=None: None,
     )
     cm = CacheManager(envs_dir=tmp_path)
     with pytest.raises(SolverNotAvailableError):
-        cm.create("ruff--abcd1234", ["ruff"], ["conda-forge"])
+        cm.get_or_create("ruff--abcd1234", ["ruff"], ["conda-forge"])
+    assert list(tmp_path.iterdir()) == []
 
 
-def test_create_solve_failure_cleans_tmp(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_get_or_create_solve_failure_cleans_up(
+    tmp_path: Path, use_solver: Callable[..., list[Path]]
 ):
-    from conda.exceptions import PackagesNotFoundError
+    def fail():
+        raise PackagesNotFoundError(["ruff"])
 
-    class FailingSolver:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def solve_for_transaction(self):
-            raise PackagesNotFoundError(["ruff"])
-
-    monkeypatch.setattr(
-        "conda.base.context.context.plugin_manager.get_cached_solver_backend",
-        lambda name=None: FailingSolver,
-    )
+    use_solver(on_solve=fail)
     cm = CacheManager(envs_dir=tmp_path)
     with pytest.raises(SolveError, match="ruff"):
-        cm.create("ruff--abcd1234", ["ruff"], ["conda-forge"])
-
-    remaining = [p for p in tmp_path.iterdir() if p.name.startswith(".tmp-")]
-    assert remaining == []
+        cm.get_or_create("ruff--abcd1234", ["ruff"], ["conda-forge"])
+    assert list(tmp_path.iterdir()) == []
 
 
-def test_create_invalid_match_spec_cleans_tmp(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_get_or_create_invalid_match_spec_cleans_up(
+    tmp_path: Path, use_solver: Callable[..., list[Path]]
 ):
-    class FakeSolver:
-        def __init__(self, *args, **kwargs):
-            pass
-
-    monkeypatch.setattr(
-        "conda.base.context.context.plugin_manager.get_cached_solver_backend",
-        lambda name=None: FakeSolver,
-    )
+    use_solver()
     cm = CacheManager(envs_dir=tmp_path)
     with pytest.raises(SolveError, match="ruff"):
-        cm.create("ruff--abcd1234", ["../ruff"], ["conda-forge"])
-
-    remaining = [p for p in tmp_path.iterdir() if p.name.startswith(".tmp-")]
-    assert remaining == []
+        cm.get_or_create("ruff--abcd1234", ["../ruff"], ["conda-forge"])
+    assert list(tmp_path.iterdir()) == []
 
 
-def test_create_atomic_rename(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    class FakeTransaction:
-        def download_and_extract(self):
-            pass
-
-        def execute(self):
-            pass
-
-    class FakeSolver:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def solve_for_transaction(self):
-            return FakeTransaction()
-
-    monkeypatch.setattr(
-        "conda.base.context.context.plugin_manager.get_cached_solver_backend",
-        lambda name=None: FakeSolver,
-    )
+def test_get_or_create_installs_into_final_prefix(
+    tmp_path: Path, use_solver: Callable[..., list[Path]]
+):
+    registers: list[bool] = []
+    installed = use_solver(on_execute=lambda: registers.append(context.register_envs))
     cm = CacheManager(envs_dir=tmp_path)
-    prefix = cm.create("ruff--abcd1234", ["ruff"], ["conda-forge"])
-
-    assert prefix == tmp_path / "ruff--abcd1234"
+    prefix, created = cm.get_or_create("ruff--abcd1234", ["ruff"], ["conda-forge"])
+    assert created is True
     assert prefix.is_dir()
-    remaining_tmp = [p for p in tmp_path.iterdir() if p.name.startswith(".tmp-")]
-    assert remaining_tmp == []
+    assert installed == [prefix]
+    assert registers == [False]
 
 
-def test_create_concurrent_race(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    final_prefix = tmp_path / "ruff--abcd1234"
-    (final_prefix / "conda-meta").mkdir(parents=True)
+def test_get_or_create_ignores_unfinished_install(
+    tmp_path: Path, use_solver: Callable[..., list[Path]]
+):
+    unfinished = tmp_path / "ruff--abcd1234"
+    (unfinished / "conda-meta").mkdir(parents=True)
 
-    class FakeTransaction:
-        def download_and_extract(self):
-            pass
-
-        def execute(self):
-            pass
-
-    class FakeSolver:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def solve_for_transaction(self):
-            return FakeTransaction()
-
-    monkeypatch.setattr(
-        "conda.base.context.context.plugin_manager.get_cached_solver_backend",
-        lambda name=None: FakeSolver,
-    )
+    use_solver()
     cm = CacheManager(envs_dir=tmp_path)
-    prefix = cm.create("ruff--abcd1234", ["ruff"], ["conda-forge"])
+    prefix, created = cm.get_or_create("ruff--abcd1234", ["ruff"], ["conda-forge"])
+    assert created is True
+    assert prefix != unfinished
 
-    assert prefix == final_prefix
-    remaining_tmp = [p for p in tmp_path.iterdir() if p.name.startswith(".tmp-")]
-    assert remaining_tmp == []
+
+def test_get_or_create_keeps_one_of_two_parallel_installs(
+    tmp_path: Path, use_solver: Callable[..., list[Path]]
+):
+    cm = CacheManager(envs_dir=tmp_path)
+    request = ("ruff--abcd1234", ["ruff"], ["conda-forge"])
+    others: list[Path] = []
+
+    def finish_other_install():
+        use_solver()
+        others.append(cm.get_or_create(*request)[0])
+
+    use_solver(on_execute=finish_other_install)
+    assert cm.get_or_create(*request) == (others[0], False)
+    assert list(tmp_path.iterdir()) == others
+
+
+def test_remove_all_keeps_unfinished_installs(
+    tmp_path: Path, use_solver: Callable[..., list[Path]]
+):
+    unfinished = tmp_path / "ruff--abcd123400000000"
+    unfinished.mkdir()
+    use_solver()
+    cm = CacheManager(envs_dir=tmp_path)
+    cm.get_or_create("ruff--abcd1234", ["ruff"], ["conda-forge"])
+
+    cm.remove_all("ruff--abcd1234")
+    assert list(tmp_path.iterdir()) == [unfinished]
 
 
 def test_remove_deletes_prefix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
