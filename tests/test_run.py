@@ -76,12 +76,7 @@ def test_run_in_prefix_forwards_exit_code(
             7,
             id="handled-by-tool",
         ),
-        pytest.param(
-            "signal.signal(signal.SIGINT, signal.SIG_DFL);"
-            "os.kill(os.getpid(), signal.SIGINT)",
-            130,
-            id="kills-tool",
-        ),
+        pytest.param("os.kill(os.getpid(), signal.SIGINT)", 130, id="kills-tool"),
     ],
 )
 def test_run_in_prefix_leaves_ctrl_c_to_tool(prefix: Path, code: str, exit_code: int):
