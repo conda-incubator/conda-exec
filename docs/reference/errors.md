@@ -17,6 +17,7 @@ For step-by-step solutions to common problems, see the
 | 2     | Usage error (missing required arguments) |
 | 126   | Permission denied when executing the tool binary |
 | 127   | Tool binary not found at the expected path |
+| 128 + N | Tool killed by signal N on Unix, such as 130 for Ctrl+C |
 | Other | Forwarded from the tool's own exit code |
 
 When a tool runs successfully, conda-exec returns whatever exit code
