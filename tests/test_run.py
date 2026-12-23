@@ -51,7 +51,11 @@ def test_run_in_prefix_prepends_windows_paths(
     run_in_prefix(prefix, binary, [])
 
     path = recorder.first_call.kwargs["env"]["PATH"].split(os.pathsep)
-    assert path[:2] == [str(prefix / "Scripts"), str(prefix / "Library" / "bin")]
+    assert path[:3] == [
+        str(prefix / "Scripts"),
+        str(prefix / "Library" / "bin"),
+        str(prefix),
+    ]
 
 
 @pytest.mark.usefixtures("patch_bin_dir")

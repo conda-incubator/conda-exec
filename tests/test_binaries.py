@@ -50,11 +50,11 @@ def test_find_binary_no_bin_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert find_binary(tmp_path, "ruff") is None
 
 
-@pytest.mark.parametrize("directory", ["Scripts", "Library/bin"])
+@pytest.mark.parametrize("directory", ["Scripts", "Library/bin", "."])
 @pytest.mark.parametrize("ext", [".exe", ".bat", ".cmd"])
 def test_find_binary_windows(win_prefix: Path, directory: str, ext: str):
     expected = win_prefix / directory / f"ruff{ext}"
-    expected.parent.mkdir(parents=True)
+    expected.parent.mkdir(parents=True, exist_ok=True)
     expected.write_text("")
     assert find_binary(win_prefix, "ruff") == expected
 
