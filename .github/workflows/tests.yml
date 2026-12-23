@@ -61,7 +61,10 @@ jobs:
       - uses: prefix-dev/setup-pixi@d3f436a425481402e6a95a1d1fc10331c708cd9e # v0.10.2
         with:
           environments: test-${{ matrix.python }}
-      - run: pixi run -e test-${{ matrix.python }} test-cov
+      - run: pixi run -e "test-$PY" test-cov
+        shell: bash
+        env:
+          PY: ${{ matrix.python }}
       - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
         if: matrix.os == 'ubuntu-latest' && matrix.python == 'py313'
         with:
