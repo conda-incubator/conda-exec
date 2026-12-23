@@ -42,17 +42,17 @@ jobs:
       - run: pixi run -e dev typecheck
 
   tests:
-    name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    name: Test (${{ matrix.os }}, ${{ matrix.python }})
     needs: lint
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python: [py310, py311, py312, py313, py314, py315]
         include:
           # macOS runners are scarce, so only test the newest Python there.
           - os: macos-latest
-            python-version: "3.14"
+            python: py315
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,10 +60,13 @@ jobs:
           persist-credentials: false
       - uses: prefix-dev/setup-pixi@d3f436a425481402e6a95a1d1fc10331c708cd9e # v0.10.2
         with:
-          environments: test
-      - run: pixi run -e test test-cov
+          environments: test-${{ matrix.python }}
+      - run: pixi run -e "test-$PY" test-cov
+        shell: bash
+        env:
+          PY: ${{ matrix.python }}
       - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        if: matrix.os == 'ubuntu-latest' && matrix.python == 'py313'
         with:
           files: coverage.xml
           fail_ci_if_error: false
