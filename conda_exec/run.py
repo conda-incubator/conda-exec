@@ -7,7 +7,7 @@ import subprocess
 import sys
 from typing import TYPE_CHECKING
 
-from conda.common.path import BIN_DIRECTORY
+from .binaries import bin_directories
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -40,7 +40,7 @@ def run_in_prefix(
 ) -> int:
     """Execute a binary from a conda prefix.
 
-    When activate is False (default), prepends the prefix's bin directory
+    When activate is False (default), prepends the prefix's bin directories
     to PATH. When activate is True, applies full conda activation
     (CONDA_PREFIX, custom env vars, etc.).
 
@@ -49,9 +49,10 @@ def run_in_prefix(
     if activate:
         env = build_activated_env(prefix)
     else:
-        bin_dir = str(prefix / BIN_DIRECTORY)
         env = os.environ.copy()
-        env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
+        env["PATH"] = os.pathsep.join(
+            [*map(str, bin_directories(prefix)), env.get("PATH", "")]
+        )
 
     try:
         result = subprocess.run(  # noqa: S603

@@ -28,7 +28,7 @@ def win_prefix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr("conda_exec.binaries.BIN_DIRECTORY", "Scripts")
     monkeypatch.setattr("conda_exec.binaries.on_win", True)
     env_prefix = tmp_path / "env"
-    (env_prefix / "Scripts").mkdir(parents=True)
+    env_prefix.mkdir()
     return env_prefix
 
 
@@ -50,15 +50,17 @@ def test_find_binary_no_bin_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert find_binary(tmp_path, "ruff") is None
 
 
+@pytest.mark.parametrize("directory", ["Scripts", "Library/bin"])
 @pytest.mark.parametrize("ext", [".exe", ".bat", ".cmd"])
-def test_find_binary_windows(win_prefix: Path, ext: str):
-    (win_prefix / "Scripts" / f"ruff{ext}").write_text("")
-    result = find_binary(win_prefix, "ruff")
-    assert result is not None
-    assert result.stem == "ruff"
+def test_find_binary_windows(win_prefix: Path, directory: str, ext: str):
+    expected = win_prefix / directory / f"ruff{ext}"
+    expected.parent.mkdir(parents=True)
+    expected.write_text("")
+    assert find_binary(win_prefix, "ruff") == expected
 
 
 def test_find_binary_windows_prefers_exe(win_prefix: Path):
+    (win_prefix / "Scripts").mkdir()
     for ext in [".cmd", ".bat", ".exe"]:
         (win_prefix / "Scripts" / f"ruff{ext}").write_text("")
 

@@ -42,7 +42,8 @@ sidecar or embedded lock data from repositories and directories you trust.
 ## Binary discovery and symlink safety
 
 When you run `conda exec ruff`, conda-exec looks for a binary named `ruff`
-in the cached environment's `bin/` directory (or `Scripts/` on Windows).
+in the cached environment's `bin/` directory (`Scripts/` and then
+`Library/bin/` on Windows).
 The critical question is whether that binary resolves inside the
 environment.
 
@@ -77,7 +78,7 @@ On Unix and for native Windows executables (`.exe`), this is not a shell invocat
 
 On Windows, `.bat` and `.cmd` launchers are batch scripts. Python may route those through `cmd.exe` even when `shell=False`, so their argument handling follows Windows batch-file rules. conda-exec prefers `.exe` over `.bat` and `.cmd` when multiple launchers exist, but users should treat batch-backed tools as having a weaker shell-injection boundary than native executables.
 
-The only modification to the subprocess environment is PATH manipulation. In the default mode, the prefix's `bin/` directory is prepended to PATH so the tool can find its own dependencies. With `--activate`, conda's activator is used to build environment variables such as `CONDA_PREFIX`.
+The only modification to the subprocess environment is PATH manipulation. In the default mode, the prefix's `bin/` directory (`Scripts/` and `Library/bin/` on Windows) is prepended to PATH so the tool can find its own dependencies. With `--activate`, conda's activator is used to build environment variables such as `CONDA_PREFIX`.
 
 ## Cache key validation
 
