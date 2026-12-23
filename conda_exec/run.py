@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 import sys
 from typing import TYPE_CHECKING
@@ -32,6 +33,20 @@ def build_activated_env(prefix: Path) -> dict[str, str]:
     return env
 
 
+def run_command(command: list[str], env: dict[str, str] | None = None) -> int:
+    """Run a command and return its exit code, leaving Ctrl+C to the command."""
+    previous = signal.getsignal(signal.SIGINT)
+    if previous != signal.SIG_IGN:
+        # A handler, because the command would inherit SIG_IGN.
+        signal.signal(signal.SIGINT, lambda signum, frame: None)
+    try:
+        returncode = subprocess.run(command, env=env).returncode  # noqa: S603
+    finally:
+        signal.signal(signal.SIGINT, previous)
+    # Like a shell, report a command killed by signal N as 128 + N.
+    return 128 - returncode if returncode < 0 else returncode
+
+
 def run_in_prefix(
     prefix: Path,
     binary: Path,
@@ -56,15 +71,10 @@ def run_in_prefix(
         )
 
     try:
-        result = subprocess.run(  # noqa: S603
-            [str(binary), *args],
-            env=env,
-        )
+        return run_command([str(binary), *args], env)
     except FileNotFoundError:
         print(f"conda exec: {binary.name}: command not found", file=sys.stderr)
         return 127
     except PermissionError:
         print(f"conda exec: {binary.name}: permission denied", file=sys.stderr)
         return 126
-
-    return result.returncode

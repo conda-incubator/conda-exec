@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -329,7 +328,4 @@ def run_locked_script(
 
 def run_script_directly(script_path: Path, args: list[str]) -> int:
     """Run a script with the current Python when no deps are declared."""
-    result = subprocess.run(  # noqa: S603
-        [sys.executable, str(script_path.resolve()), *args],
-    )
-    return result.returncode
+    return run.run_command([sys.executable, str(script_path.resolve()), *args])

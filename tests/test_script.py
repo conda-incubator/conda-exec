@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
+from conda.common.compat import on_win
 
 from conda_exec.exceptions import ScriptMetadataError
 from conda_exec.execute import execute_run
@@ -423,6 +424,15 @@ def test_script_no_metadata_runs_directly(
     assert rc == 0
     assert len(run_calls) == 1
     assert str(script.resolve()) in run_calls[0][1]
+
+
+@pytest.mark.skipif(on_win, reason="os.kill cannot send Ctrl+C on Windows")
+def test_script_no_metadata_killed_by_ctrl_c(
+    parser: ArgumentParser,
+    write_script: Callable[..., Path],
+):
+    script = write_script("import os, signal; os.kill(os.getpid(), signal.SIGINT)")
+    assert execute_run(parser.parse_args([str(script)])) == 130
 
 
 def test_script_lock_without_metadata_fails(

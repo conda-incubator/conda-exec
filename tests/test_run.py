@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
+import sys
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from conda.common.compat import on_win
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from pytest_subprocess import FakeProcess
 
 from conda_exec.run import build_activated_env, run_in_prefix
@@ -67,6 +69,34 @@ def test_run_in_prefix_forwards_exit_code(
     fp.register([str(binary)], returncode=42)
     rc = run_in_prefix(prefix, binary, [])
     assert rc == 42
+
+
+@pytest.mark.skipif(on_win, reason="os.kill cannot send Ctrl+C on Windows")
+@pytest.mark.parametrize(
+    ("code", "exit_code"),
+    [
+        pytest.param(
+            "os.kill(os.getppid(), signal.SIGINT); time.sleep(0.5); sys.exit(7)",
+            7,
+            id="handled-by-tool",
+        ),
+        pytest.param("os.kill(os.getpid(), signal.SIGINT)", 130, id="kills-tool"),
+    ],
+)
+def test_run_in_prefix_leaves_ctrl_c_to_tool(prefix: Path, code: str, exit_code: int):
+    code = f"import os, signal, sys, time; {code}"
+    assert run_in_prefix(prefix, Path(sys.executable), ["-c", code]) == exit_code
+    assert signal.getsignal(signal.SIGINT) is signal.default_int_handler
+
+
+@pytest.mark.skipif(on_win, reason="Windows tools do not inherit signal settings")
+def test_run_in_prefix_keeps_ctrl_c_ignored(prefix: Path):
+    code = "import signal; exit(signal.getsignal(signal.SIGINT) != signal.SIG_IGN)"
+    previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        assert run_in_prefix(prefix, Path(sys.executable), ["-c", code]) == 0
+    finally:
+        signal.signal(signal.SIGINT, previous)
 
 
 def raise_on_run(exc: Exception):
