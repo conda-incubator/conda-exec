@@ -133,3 +133,15 @@ def test_build_activated_env(
     assert env["CONDA_PREFIX"] == str(prefix)
     assert env["MY_VAR"] == "hello"
     assert "CONDA_OLD_VAR" not in env
+
+
+def test_build_activated_env_with_conda_activator(
+    prefix: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.delenv("CONDA_SHLVL", raising=False)
+
+    env = build_activated_env(prefix)
+    assert env["CONDA_PREFIX"] == str(prefix)
+    assert env["CONDA_SHLVL"] == "1"
+    assert all(isinstance(value, str) for value in env.values())
