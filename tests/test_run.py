@@ -18,7 +18,8 @@ from conda_exec.run import build_activated_env, run_in_prefix
 
 @pytest.fixture
 def patch_bin_dir(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr("conda_exec.run.BIN_DIRECTORY", "bin")
+    monkeypatch.setattr("conda_exec.binaries.BIN_DIRECTORY", "bin")
+    monkeypatch.setattr("conda_exec.binaries.on_win", False)
 
 
 @pytest.mark.usefixtures("patch_bin_dir")
@@ -35,6 +36,22 @@ def test_run_in_prefix_prepends_path(
 
     env = recorder.first_call.kwargs["env"]
     assert str(prefix / "bin") in env["PATH"].split(os.pathsep)
+
+
+def test_run_in_prefix_prepends_windows_paths(
+    prefix: Path,
+    binary: Path,
+    fp: FakeProcess,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setattr("conda_exec.binaries.BIN_DIRECTORY", "Scripts")
+    monkeypatch.setattr("conda_exec.binaries.on_win", True)
+    recorder = fp.register([str(binary)], returncode=0)
+
+    run_in_prefix(prefix, binary, [])
+
+    path = recorder.first_call.kwargs["env"]["PATH"].split(os.pathsep)
+    assert path[:2] == [str(prefix / "Scripts"), str(prefix / "Library" / "bin")]
 
 
 @pytest.mark.usefixtures("patch_bin_dir")

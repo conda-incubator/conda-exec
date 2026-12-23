@@ -12,7 +12,7 @@ conda-exec stores cached environments under its base data directory.
       conda-meta/
         history               # mtime used for staleness tracking
         *.json                # package records
-      bin/                    # (Unix) or Scripts/ (Windows)
+      bin/                    # (Unix), or Scripts/ and Library/bin/ (Windows)
         ruff
     samtools--7e2d9f04/       # different tool, different hash
       ...

@@ -13,32 +13,33 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
+def bin_directories(prefix: Path) -> list[Path]:
+    """Return the directories of a conda prefix that hold executables.
+
+    That is ``bin/`` on Unix, and ``Scripts/`` and ``Library/bin/`` on Windows.
+    """
+    directories = [prefix / BIN_DIRECTORY]
+    if on_win:
+        directories.append(prefix / "Library" / "bin")
+    return directories
+
+
 def find_binary(prefix: Path, name: str) -> Path | None:
     """Find a specific binary by name in a conda prefix.
 
-    Checks the platform-correct bin directory (``bin/`` on Unix,
-    ``Scripts/`` on Windows). On Windows, tries ``.exe``, ``.bat``,
-    and ``.cmd`` extensions.
+    Checks the directories from ``bin_directories()`` in order. On Windows,
+    tries ``.exe``, ``.bat``, and ``.cmd`` extensions.
     """
-    bin_dir = prefix / BIN_DIRECTORY
-    if not bin_dir.is_dir():
-        return None
-
     try:
         resolved_prefix = prefix.resolve()
     except OSError:
         return None
 
-    if on_win:
-        for ext in (*WIN_EXTENSIONS, ""):
+    extensions = (*WIN_EXTENSIONS, "") if on_win else ("",)
+    for bin_dir in bin_directories(prefix):
+        for ext in extensions:
             candidate = bin_dir / f"{name}{ext}"
-            if candidate.is_file():
-                if is_within_prefix(candidate, resolved_prefix):
-                    return candidate
-    else:
-        candidate = bin_dir / name
-        if candidate.is_file():
-            if is_within_prefix(candidate, resolved_prefix):
+            if candidate.is_file() and is_within_prefix(candidate, resolved_prefix):
                 return candidate
 
     return None
