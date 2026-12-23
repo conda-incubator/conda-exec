@@ -145,11 +145,35 @@ def test_cache_key_differs_with_different_channels(tmp_path: Path):
     assert key1 != key2
 
 
-def test_cache_key_order_independent(tmp_path: Path):
+def test_cache_key_ignores_spec_order(tmp_path: Path):
     cm = CacheManager(envs_dir=tmp_path)
     key1 = cm.cache_key("ruff", ["ruff", "pytest"], ["conda-forge"])
     key2 = cm.cache_key("ruff", ["pytest", "ruff"], ["conda-forge"])
     assert key1 == key2
+
+
+def test_cache_key_differs_with_channel_order(tmp_path: Path):
+    cm = CacheManager(envs_dir=tmp_path)
+    key1 = cm.cache_key("ruff", ["ruff"], ["conda-forge", "bioconda"])
+    key2 = cm.cache_key("ruff", ["ruff"], ["bioconda", "conda-forge"])
+    assert key1 != key2
+
+
+@pytest.mark.parametrize(
+    "make_key",
+    [
+        lambda cm: cm.cache_key("ruff", ["ruff"], ["conda-forge"]),
+        lambda cm: cm.script_lock_cache_key("lock: true\n"),
+    ],
+    ids=["specs", "lock"],
+)
+def test_cache_key_differs_with_platform(
+    tmp_path: Path, make_key: Callable[[CacheManager], str]
+):
+    cm = CacheManager(envs_dir=tmp_path)
+    key = make_key(cm)
+    with context._override("_subdir", "linux-s390x"):
+        assert make_key(cm) != key
 
 
 @pytest.mark.parametrize(

@@ -61,7 +61,7 @@ meant to be activated, edited by hand, or treated as an environment spec.
 
 This lets conda-exec be aggressive about reuse and cleanup:
 
-- cache keys are derived from specs, channels, or lock content
+- cache keys are derived from the platform and specs, channels, or lock content
 - each spec combination gets an isolated prefix
 - `--refresh` can remove and recreate one entry
 - `--clean` can prune old entries without project coordination

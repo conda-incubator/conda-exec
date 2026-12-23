@@ -162,19 +162,3 @@ def test_bench_script_metadata_no_block(
     script.write_text("".join(lines))
 
     benchmark(parse_script_metadata, str(script))
-
-
-def test_bench_script_cache_key(benchmark: BenchmarkFixture) -> None:
-    """Cache key derivation from script metadata."""
-    from conda_exec.cache import CacheManager
-    from conda_exec.script import ScriptMetadata
-
-    cm = CacheManager(envs_dir=Path("/tmp/fake"))
-    metadata = ScriptMetadata(
-        requires_python=">=3.12",
-        pypi_dependencies=("requests>=2.31", "rich", "click>=8.0"),
-        conda_dependencies=("samtools>=1.19", "python=3.12", "numpy>=1.26"),
-        conda_channels=("conda-forge", "bioconda"),
-    )
-
-    benchmark(cm.script_cache_key, metadata)

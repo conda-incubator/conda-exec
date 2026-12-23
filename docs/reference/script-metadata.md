@@ -148,12 +148,9 @@ Script environments use a cache key of the form `script--{hash}`, where
 `{hash}` is the first 16 hex characters of the SHA-256 digest computed
 from the dependency metadata. The inputs to the hash are:
 
-1. Sorted conda dependencies (joined with `|`)
-2. Sorted PyPI dependencies (joined with `|`)
-3. Sorted channels (joined with `|`)
-4. The `requires-python` value (or empty string if not set)
-
-These four parts are joined with `||` to form the hash input.
+1. Conda and PyPI dependencies, `requires-python` and `--with` specs
+2. Channels, in the order they are searched
+3. The platform
 
 The hash is derived from the metadata content, not the file path or
 script body. This means:

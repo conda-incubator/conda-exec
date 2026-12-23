@@ -92,7 +92,6 @@ conda exec ruff check .                 # cached as ruff--<hash1>
 conda exec -c defaults ruff check .     # cached as ruff--<hash2>
 ```
 
-The cache key treats channel order as the same channel set. On a cache miss,
-the order you pass is used for the solve. If you change only the order of
-the same channels and need conda to solve again with that order, use
-`--refresh`.
+Channel order counts too, because it can decide which channel a package comes
+from. Passing the same channels in a different order creates another
+environment.

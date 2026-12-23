@@ -124,7 +124,7 @@ The default PATH-only mode keeps the subprocess environment small. Most CLI tool
 
 ## Environment isolation
 
-Each unique combination of specs and channels produces a separate cached environment. Environments are never shared between different spec combinations, even if one is a subset of another. `conda exec ruff` and `conda exec ruff --with black` create two independent environments.
+Each unique combination of specs, channels and platform produces a separate cached environment. Environments are never shared between different spec combinations, even if one is a subset of another. `conda exec ruff` and `conda exec ruff --with black` create two independent environments.
 
 This prevents interference between tool invocations. A tool cannot be affected by packages that were installed for a different invocation, and removing one cached environment has no effect on others.
 

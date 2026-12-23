@@ -47,7 +47,7 @@ Embedded lock data lives inside the script in a generated
 Each cached tool environment is identified by `{tool}--{hash}` where:
 
 - `tool` is the package name
-- `hash` is the first 16 hex characters of the SHA-256 of the normalized, sorted spec list and channel list
+- `hash` is the first 16 hex characters of the SHA-256 of the normalized, sorted specs, the channels in order, and the platform
 
 Different version constraints, `--with` specs, or `--channel` values produce different cache keys.
 
@@ -59,10 +59,9 @@ every install gets its own directory. The names above are shortened.
 Script environments use the key format `script--{hash}` where `hash` is
 derived from the script's dependency metadata:
 
-- Sorted conda dependencies
-- Sorted PyPI dependencies
-- Sorted channels
-- `requires-python` value
+- Conda and PyPI dependencies, `requires-python` and `--with` specs
+- Channels, in the order they are searched
+- The platform
 
 The hash is computed from the metadata content, not the file path or
 script code. Changing only the code without changing dependencies reuses
@@ -70,7 +69,7 @@ the same cached environment. Two different scripts with identical
 dependency declarations share the same cached environment.
 
 When a script runs from lock data, the cache key is still `script--{hash}`,
-but the hash is derived from the lock content. Updating sidecar or embedded
+but the hash is derived from the lock content and the platform. Updating sidecar or embedded
 lock data creates a distinct cached environment.
 
 ## Default path
