@@ -922,7 +922,7 @@ def test_script_refresh_removes_cache(
     script = write_script(SCRIPT_CONDA_ONLY)
     removed: list[str] = []
     monkeypatch.setattr(
-        "conda_exec.cache.CacheManager.remove",
+        "conda_exec.cache.CacheManager.remove_all",
         lambda self, key: removed.append(key),
     )
 

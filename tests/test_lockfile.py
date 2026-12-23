@@ -204,16 +204,12 @@ def test_create_locked_environment_builds_conda_command(
     )
 
     manager = lockfile.ScriptLockManager()
-    prefix = manager.create_environment(
-        tmp_path,
-        tmp_path / "script--abc",
-        "lock: true\n",
-    )
+    prefix = tmp_path / "script--abc"
+    manager.create_environment(prefix, "lock: true\n")
 
-    assert prefix == tmp_path / "script--abc"
-    assert prefix.is_dir()
     assert calls
     command = calls[0]
+    assert command[command.index("--prefix") + 1] == str(prefix)
     assert "create" in command
     assert "--environment-specifier" in command
     assert manager.lock_format[0] in command
@@ -232,7 +228,6 @@ def test_create_locked_environment_failure_raises_script_lock_error(
 
     with pytest.raises(ScriptLockError, match="no lock support"):
         lockfile.ScriptLockManager().create_environment(
-            tmp_path,
             tmp_path / "script--abc",
             "lock: true\n",
         )

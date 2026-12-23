@@ -87,7 +87,7 @@ def execute_run(args: Namespace) -> int:
         key = cache.cache_key(name, specs, channels)
 
         if args.refresh:
-            cache.remove(key)
+            cache.remove_all(key)
 
         start_time = time.monotonic()
         prefix, created = cache.get_or_create(key, specs, channels)
@@ -208,7 +208,7 @@ def execute_script(args: Namespace, script_path: Path) -> int:
         key = cache.cache_key("script", specs, channels)
 
         if args.refresh:
-            cache.remove(key)
+            cache.remove_all(key)
 
         start_time = time.monotonic()
         prefix, created = cache.get_or_create(key, specs, channels)

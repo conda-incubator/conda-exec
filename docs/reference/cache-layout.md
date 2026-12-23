@@ -9,6 +9,7 @@ conda-exec stores cached environments under its base data directory.
   run-count                    # automatic cleanup invocation counter
   envs/
     ruff--a3f8b2c1/           # cached env for bare `conda exec ruff`
+      .conda-exec-complete    # created when the install has finished
       conda-meta/
         history               # mtime used for staleness tracking
         *.json                # package records
@@ -49,6 +50,9 @@ Each cached tool environment is identified by `{tool}--{hash}` where:
 - `hash` is the first 16 hex characters of the SHA-256 of the normalized, sorted spec list and channel list
 
 Different version constraints, `--with` specs, or `--channel` values produce different cache keys.
+
+The directory name is the cache key followed by 8 random hex characters, so
+every install gets its own directory. The names above are shortened.
 
 ### Script cache key
 

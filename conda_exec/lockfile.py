@@ -17,8 +17,6 @@ from typing import TYPE_CHECKING
 from conda.base.constants import KNOWN_SUBDIRS
 from conda.base.context import context, env_name
 from conda.exceptions import CondaError
-from conda.gateways.disk.delete import rm_rf
-from conda.gateways.disk.update import rename
 from conda.models.environment import Environment
 from conda.plugins.types import EnvironmentFormat
 
@@ -299,17 +297,10 @@ class ScriptLockManager:
 
         raise ScriptLockError(f"lock exporter {exporter.name!r} does not define export")
 
-    def create_environment(
-        self,
-        envs_dir: Path,
-        final_prefix: Path,
-        lock_content: str,
-    ) -> Path:
-        """Create a cached environment from lock data via temp prefix and rename."""
-        envs_dir.mkdir(parents=True, exist_ok=True)
-        tmp_prefix = Path(tempfile.mkdtemp(dir=envs_dir, prefix=".tmp-"))
+    def create_environment(self, prefix: Path, lock_content: str) -> None:
+        """Install an environment from lock data into a prefix."""
         format_name, default_filenames = self.lock_format
-        lock_path = tmp_prefix.with_suffix(f".{default_filenames[0]}")
+        lock_path = prefix.with_suffix(f".{default_filenames[0]}")
         try:
             self.write_text_atomic(lock_path, lock_content)
             args = [
@@ -320,13 +311,19 @@ class ScriptLockManager:
                 "--yes",
                 "--quiet",
                 "--prefix",
-                str(tmp_prefix),
+                str(prefix),
                 "--file",
                 str(lock_path),
                 "--environment-specifier",
                 format_name,
             ]
-            result = subprocess.run(args, capture_output=True, text=True)  # noqa: S603
+            result = subprocess.run(  # noqa: S603
+                args,
+                capture_output=True,
+                text=True,
+                # Keep cached environments out of `conda env list`.
+                env={**os.environ, "CONDA_REGISTER_ENVS": "false"},
+            )
             if result.returncode:
                 detail = (
                     result.stderr.strip()
@@ -339,19 +336,9 @@ class ScriptLockManager:
                         "install conda-lockfiles if this conda cannot read lockfiles"
                     ],
                 )
-            rename(str(tmp_prefix), str(final_prefix))
-        except OSError:
-            rm_rf(tmp_prefix)
-            if final_prefix.is_dir() and (final_prefix / "conda-meta").is_dir():
-                return final_prefix
-            raise
-        except BaseException:
-            rm_rf(tmp_prefix)
-            raise
         finally:
             if lock_path.exists():
                 lock_path.unlink()
-        return final_prefix
 
     def write_text_atomic(
         self,
