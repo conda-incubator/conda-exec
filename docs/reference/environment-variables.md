@@ -67,8 +67,8 @@ example `CONDA_PLUGINS_CONDA_EXEC_AUTO_CLEAN=false`.
   `--activate` flag:
 
   - Without `--activate` (default): the prefix's `bin/` directory
-    (`Scripts/` and `Library/bin/` on Windows) is prepended to `PATH`. No other
-    environment variables are changed.
+    (`Scripts/`, `Library/bin/` and the prefix itself on Windows) is prepended
+    to `PATH`. No other environment variables are changed.
 
   - With `--activate`: conda's activator computes the subprocess
     environment, which modifies `PATH` and may set or unset additional
