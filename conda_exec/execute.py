@@ -199,11 +199,8 @@ def execute_script(args: Namespace, script_path: Path) -> int:
         if args.with_specs:
             specs.extend(args.with_specs)
 
-        if not any(spec.startswith("python") for spec in specs):
-            python_spec = "python"
-            if metadata and metadata.requires_python:
-                python_spec = f"python {metadata.requires_python}"
-            specs.append(python_spec)
+        requires_python = metadata.requires_python if metadata else None
+        specs.append(f"python {requires_python}" if requires_python else "python")
 
         key = cache.cache_key("script", specs, channels)
 

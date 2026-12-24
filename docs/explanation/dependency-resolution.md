@@ -54,9 +54,9 @@ conda-exec builds:
 - channels from `[tool.conda].channels`
 - a Python spec from `requires-python`
 
-If no spec starts with `python`, conda-exec adds one automatically. With
-`requires-python = ">=3.12"`, the added spec is `python >=3.12`. Without
-`requires-python`, the added spec is a bare `python`.
+With `requires-python = ">=3.12"`, the added spec is `python >=3.12`. Without
+`requires-python`, it is a bare `python`. If a dependency also asks for a Python
+version, both have to match.
 
 After creating the environment, conda-exec finds that environment's Python
 interpreter and runs the script with it.
