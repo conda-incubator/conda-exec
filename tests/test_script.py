@@ -913,23 +913,16 @@ def test_script_requires_python_only_creates_env(
     assert script_env[0]["specs"] == ["python >=3.12"]
 
 
-@pytest.mark.usefixtures("script_env")
-def test_script_refresh_removes_cache(
+def test_script_refresh_recreates_env(
     parser: ArgumentParser,
     write_script: Callable[..., Path],
-    monkeypatch: pytest.MonkeyPatch,
+    script_env: list[dict],
 ):
-    script = write_script(SCRIPT_CONDA_ONLY)
-    removed: list[str] = []
-    monkeypatch.setattr(
-        "conda_exec.cache.CacheManager.remove_all",
-        lambda self, key: removed.append(key),
-    )
+    script = str(write_script(SCRIPT_CONDA_ONLY))
 
-    args = parser.parse_args(["--refresh", str(script)])
-    rc = execute_run(args)
-    assert rc == 0
-    assert len(removed) == 1
+    for argv in ([script], [script], ["--refresh", script]):
+        assert execute_run(parser.parse_args(argv)) == 0
+    assert len(script_env) == 2
 
 
 def test_script_cache_key_deterministic(

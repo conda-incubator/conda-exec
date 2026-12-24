@@ -71,10 +71,11 @@ class CacheManager:
         key: str,
         specs: list[str],
         channels: list[str],
+        refresh: bool = False,
     ) -> tuple[Path, bool]:
         """Return a cached prefix and whether it was newly created."""
         return self.find_or_install(
-            key, lambda prefix: self.create(prefix, specs, channels)
+            key, lambda prefix: self.create(prefix, specs, channels), refresh
         )
 
     def get_or_create_from_lock(self, key: str, lock_content: str) -> tuple[Path, bool]:
@@ -92,23 +93,24 @@ class CacheManager:
         return sorted(marker.parent for marker in markers)
 
     def find_or_install(
-        self, key: str, install: Callable[[Path], None]
+        self, key: str, install: Callable[[Path], None], refresh: bool = False
     ) -> tuple[Path, bool]:
         """Return the prefix for a cache key and whether it was newly installed.
 
         conda writes the prefix path into installed files, so a prefix can't be
         renamed. Each install gets its own directory instead, and a marker file
-        once it is complete.
+        once it is complete. A refresh removes the old directories after that.
         """
-        if prefixes := self.installed(key):
-            self.touch(prefixes[0])
-            return prefixes[0], False
+        old_prefixes = self.installed(key)
+        if old_prefixes and not refresh:
+            self.touch(old_prefixes[0])
+            return old_prefixes[0], False
 
         prefix = self.prefix_for(key + secrets.token_hex(4))
         prefix.mkdir(parents=True)
         try:
             install(prefix)
-            if prefixes := self.installed(key):
+            if not refresh and (prefixes := self.installed(key)):
                 # Another process installed the same environment in the meantime.
                 rm_rf(prefix)
                 return prefixes[0], False
@@ -116,6 +118,8 @@ class CacheManager:
         except BaseException:
             rm_rf(prefix)
             raise
+        for old_prefix in old_prefixes:
+            self.remove(old_prefix.name)
         return prefix, True
 
     def create(self, prefix: Path, specs: list[str], channels: list[str]) -> None:
@@ -148,11 +152,6 @@ class CacheManager:
                 transaction.execute()
         except CondaError as exc:
             raise SolveError(tool, str(exc)) from exc
-
-    def remove_all(self, key: str) -> None:
-        """Remove every completely installed environment for a cache key."""
-        for prefix in self.installed(key):
-            self.remove(prefix.name)
 
     def remove(self, key: str) -> None:
         """Remove a cached environment."""
