@@ -55,8 +55,8 @@ conda exec --with pytest --with hypothesis ruff check .
 
 ## How specs affect caching
 
-Each unique combination of specs and channels produces a different cache
-key. These three invocations create three separate cached environments:
+Each unique combination of specs, channels and platform produces a different
+cache key. These three invocations create three separate cached environments:
 
 ```bash
 conda exec ruff check .                    # ruff--<hash1>

@@ -72,7 +72,7 @@ conda exec --refresh ruff check .
 
 ## How it works
 
-1. Computes a cache key from the tool name, specs, and channels
+1. Computes a cache key from the tool name, specs, channels, and platform
 2. Checks `~/.conda/exec/envs/` for a cached environment
 3. On cache miss: solves and installs via conda's configured solver backend
 4. Finds the binary in the environment's `bin/` directory

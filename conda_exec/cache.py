@@ -25,8 +25,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from .script import ScriptMetadata
-
 log = logging.getLogger(__name__)
 
 MAX_ENV_NAME_LEN = 200
@@ -233,10 +231,11 @@ class CacheManager:
         )
 
     def cache_key(self, tool: str, specs: list[str], channels: list[str]) -> str:
-        """Compute a deterministic cache key for a set of specs and channels.
+        """Compute a cache key for specs and channels on the current platform.
 
         Returns ``{tool}--{hash}`` where hash is the first 16 hex characters
-        of the SHA-256 of the sorted, normalized spec list and channel list.
+        of the SHA-256 of the sorted, normalized specs, the channels in the
+        given order, and the platform.
         """
         if not tool:
             raise ValueError("tool name cannot be empty")
@@ -248,7 +247,7 @@ class CacheManager:
                 "(must contain only alphanumeric, dash, dot, plus, underscore)"
             )
         normalized = sorted(str(MatchSpec(spec)) for spec in specs)
-        blob = "|".join(normalized) + "||" + "|".join(sorted(channels))
+        blob = "||".join(map("|".join, (normalized, channels, context.subdirs)))
         key_hash = hashlib.sha256(blob.encode()).hexdigest()[:16]
         return f"{tool}--{key_hash}"
 
@@ -263,25 +262,10 @@ class CacheManager:
             raise ValueError(f"cache key escapes envs directory: {key!r}")
         return prefix
 
-    def script_cache_key(self, metadata: ScriptMetadata) -> str:
-        """Compute a deterministic cache key for script metadata.
-
-        Returns ``script--{hash}`` where hash is the first 16 hex
-        characters of the SHA-256 of all dependency information.
-        """
-        parts = [
-            "|".join(sorted(metadata.conda_dependencies)),
-            "|".join(sorted(metadata.pypi_dependencies)),
-            "|".join(sorted(metadata.conda_channels)),
-            metadata.requires_python or "",
-        ]
-        blob = "||".join(parts)
-        key_hash = hashlib.sha256(blob.encode()).hexdigest()[:16]
-        return f"script--{key_hash}"
-
     def script_lock_cache_key(self, lock_content: str) -> str:
-        """Compute a deterministic cache key for script lock data."""
-        key_hash = hashlib.sha256(lock_content.encode()).hexdigest()[:16]
+        """Compute a cache key for script lock data on the current platform."""
+        blob = "||".join(("|".join(context.subdirs), lock_content))
+        key_hash = hashlib.sha256(blob.encode()).hexdigest()[:16]
         return f"script--{key_hash}"
 
     def touch(self, prefix: Path) -> None:

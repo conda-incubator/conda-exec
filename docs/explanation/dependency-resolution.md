@@ -99,7 +99,7 @@ prefix.
 
 Tool cache keys are derived from normalized specs and channels. Script
 metadata cache keys are derived from dependency metadata. Script lock cache
-keys are derived from lock content.
+keys are derived from lock content. All of them include the platform.
 
 This creates predictable behavior:
 

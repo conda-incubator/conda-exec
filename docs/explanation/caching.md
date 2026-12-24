@@ -8,13 +8,14 @@ deterministic rather than tied to a project directory or shell session.
 
 Every cached environment is identified by a deterministic key of the form
 `{tool}--{hash16}`. The hash is the first 16 hex characters of a SHA-256
-digest computed from the sorted, normalized specs and channels.
+digest computed from the specs, the channels and the platform.
 
-For tool invocations (`conda exec ruff check .`), the key is built from three inputs:
+For tool invocations (`conda exec ruff check .`), the key is built from four inputs:
 
 1. The tool name (the package name extracted from the spec)
 2. All package specs, including `--with` extras, sorted and normalized through {py:class}`~conda.models.match_spec.MatchSpec`
-3. The sorted channel list
+3. The channels, in the order they are searched
+4. The platform, such as `osx-arm64`
 
 The normalization step is important. `ruff>=0.4` and `ruff >=0.4`
 produce the same {py:class}`~conda.models.match_spec.MatchSpec` string, so
@@ -25,21 +26,20 @@ specs for the same tool always get separate environments.
 The hash blob is constructed as:
 
 ```
-{sorted normalized specs joined by |}||{sorted channels joined by |}
+{sorted normalized specs joined by |}||{channels joined by |}||{platform}|noarch
 ```
 
-For example, `conda exec ruff --with black -c conda-forge` produces a blob
-like `black|ruff||conda-forge`, which is then SHA-256 hashed.
+For example, `conda exec -O -c conda-forge --with black ruff` on Linux produces
+`black|ruff||conda-forge||linux-64|noarch`, which is then SHA-256 hashed.
 
 ### Script cache keys
 
-Scripts use a different key scheme: `script--{hash16}`. The hash is
+Scripts use `script` as the tool name: `script--{hash16}`. The hash is
 computed from the script's metadata rather than its file path or code:
 
-- Sorted conda dependencies
-- Sorted PyPI dependencies
-- Sorted channels
-- The `requires-python` constraint (or empty string if absent)
+- Conda and PyPI dependencies, `requires-python` and `--with` specs
+- Channels, in the order they are searched
+- The platform
 
 If you edit a script's code without changing its dependency block,
 conda-exec reuses the existing environment. Changes to the `# /// script`
@@ -52,7 +52,7 @@ environment. This is intentional and avoids redundant solves.
 ```
 
 When a script runs from lock data, the key is still `script--{hash16}`, but
-the hash input is the lock content. That means refreshing lock data creates
+the hash inputs are the lock content and the platform. That means refreshing lock data creates
 a new cached prefix even when the human-authored metadata stays the same.
 
 ## Cache directory layout

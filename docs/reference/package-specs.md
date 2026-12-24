@@ -108,7 +108,7 @@ policy still applies.
 
 ## Cache identity
 
-The cache key includes the normalized spec list and channel list. These
+The cache key includes the normalized specs, the channels and the platform. These
 commands create distinct cached environments:
 
 ```bash
@@ -119,9 +119,8 @@ conda exec -c defaults ruff check .
 ```
 
 Spec order does not matter for cache identity because specs are normalized
-and sorted before hashing. Channel order matters to the solver, but the
-cache key uses the sorted channel list so the same set of channels maps to
-the same cache entry.
+and sorted before hashing. Channel order does matter, because it can decide
+which channel a package comes from.
 
 ## Package name and executable name
 
