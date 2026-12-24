@@ -100,9 +100,8 @@ channels.
 
 ## Automatic Python spec
 
-If no dependency in the combined spec list (conda dependencies, PyPI
-dependencies, and `--with` specs) starts with `python`, conda-exec
-adds one automatically:
+conda-exec adds a `python` spec to the conda dependencies, PyPI
+dependencies, and `--with` specs:
 
 - If `requires-python` is set, the spec is `python <constraint>`
   (e.g. `python >=3.12`).
