@@ -304,17 +304,39 @@ def test_get_or_create_keeps_one_of_two_parallel_installs(
     assert list(tmp_path.iterdir()) == others
 
 
-def test_remove_all_keeps_unfinished_installs(
+def test_refresh_replaces_installed_environment(
     tmp_path: Path, use_solver: Callable[..., list[Path]]
 ):
     unfinished = tmp_path / "ruff--abcd123400000000"
     unfinished.mkdir()
     use_solver()
     cm = CacheManager(envs_dir=tmp_path)
-    cm.get_or_create("ruff--abcd1234", ["ruff"], ["conda-forge"])
+    request = ("ruff--abcd1234", ["ruff"], ["conda-forge"])
+    old, _ = cm.get_or_create(*request)
 
-    cm.remove_all("ruff--abcd1234")
-    assert list(tmp_path.iterdir()) == [unfinished]
+    new, created = cm.get_or_create(*request, refresh=True)
+    assert created is True
+    assert new != old
+    assert set(tmp_path.iterdir()) == {unfinished, new}
+
+
+@pytest.mark.parametrize("stage", ["on_solve", "on_execute"])
+def test_failed_refresh_keeps_installed_environment(
+    tmp_path: Path, use_solver: Callable[..., list[Path]], stage: str
+):
+    def fail():
+        raise PackagesNotFoundError(["ruff"])
+
+    use_solver()
+    cm = CacheManager(envs_dir=tmp_path)
+    request = ("ruff--abcd1234", ["ruff"], ["conda-forge"])
+    old, _ = cm.get_or_create(*request)
+
+    use_solver(**{stage: fail})
+    with pytest.raises(SolveError):
+        cm.get_or_create(*request, refresh=True)
+    assert list(tmp_path.iterdir()) == [old]
+    assert cm.get_or_create(*request) == (old, False)
 
 
 def test_remove_deletes_prefix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

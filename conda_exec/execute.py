@@ -86,11 +86,8 @@ def execute_run(args: Namespace) -> int:
         cache = CacheManager()
         key = cache.cache_key(name, specs, channels)
 
-        if args.refresh:
-            cache.remove_all(key)
-
         start_time = time.monotonic()
-        prefix, created = cache.get_or_create(key, specs, channels)
+        prefix, created = cache.get_or_create(key, specs, channels, args.refresh)
 
         if created:
             print_created_message(name, start_time)
@@ -207,11 +204,8 @@ def execute_script(args: Namespace, script_path: Path) -> int:
 
         key = cache.cache_key("script", specs, channels)
 
-        if args.refresh:
-            cache.remove_all(key)
-
         start_time = time.monotonic()
-        prefix, created = cache.get_or_create(key, specs, channels)
+        prefix, created = cache.get_or_create(key, specs, channels, args.refresh)
 
         if created:
             print_created_message("script", start_time)

@@ -109,8 +109,8 @@ This creates predictable behavior:
 - changing script dependency metadata creates a new environment
 - changing generated lock content creates a new environment
 
-`--refresh` removes the cache entry for the current dependency input and
-forces a new solve or lock-based environment creation.
+`--refresh` forces a new solve for the current dependency input. The new
+environment replaces the cached one once it is installed.
 
 ## Lock data path
 
