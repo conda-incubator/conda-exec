@@ -102,5 +102,8 @@ If a cached environment is stale or broken, force re-creation:
 conda exec --refresh ruff check .
 ```
 
+The old environment is removed once the new one is installed. If that fails,
+for example because you're offline, you can keep using the old one.
+
 For script lock data, `--refresh` also bypasses discovered locks and solves
 from the script metadata for that run.

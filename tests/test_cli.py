@@ -358,7 +358,7 @@ def test_execute_run_strips_separator(
     )
     monkeypatch.setattr(
         "conda_exec.cache.CacheManager.get_or_create",
-        lambda self, key, specs, channels: (__import__("pathlib").Path("/fake"), False),
+        lambda *args: (__import__("pathlib").Path("/fake"), False),
     )
     monkeypatch.setattr(
         "conda_exec.binaries.find_binary",
@@ -370,30 +370,18 @@ def test_execute_run_strips_separator(
     assert received_args[0] == ["--check", "."]
 
 
-def test_execute_run_refresh_removes_cache(
+@pytest.mark.usefixtures("exec_home")
+def test_execute_run_refresh_recreates_env(
     parser: ArgumentParser,
+    solver_calls: list[dict],
     monkeypatch: pytest.MonkeyPatch,
 ):
-    removed: list[str] = []
-    monkeypatch.setattr(
-        "conda_exec.cache.CacheManager.remove_all",
-        lambda self, key: removed.append(key),
-    )
-    monkeypatch.setattr(
-        "conda_exec.cache.CacheManager.get_or_create",
-        lambda self, key, specs, channels: (__import__("pathlib").Path("/fake"), False),
-    )
-    monkeypatch.setattr(
-        "conda_exec.binaries.find_binary",
-        lambda prefix, name: __import__("pathlib").Path("/fake/bin/ruff"),
-    )
-    monkeypatch.setattr(
-        "conda_exec.run.run_in_prefix", lambda prefix, binary, args, **kw: 0
-    )
-    args = parser.parse_args(["--refresh", "ruff"])
-    rc = execute_run(args)
-    assert rc == 0
-    assert len(removed) == 1
+    monkeypatch.setattr("conda_exec.binaries.find_binary", lambda prefix, name: prefix)
+    monkeypatch.setattr("conda_exec.run.run_in_prefix", lambda *args, **kw: 0)
+
+    for argv in (["ruff"], ["ruff"], ["--refresh", "ruff"]):
+        assert execute_run(parser.parse_args(argv)) == 0
+    assert len(solver_calls) == 2
 
 
 def test_execute_run_binary_not_found(
@@ -403,7 +391,7 @@ def test_execute_run_binary_not_found(
 ):
     monkeypatch.setattr(
         "conda_exec.cache.CacheManager.get_or_create",
-        lambda self, key, specs, channels: (__import__("pathlib").Path("/fake"), False),
+        lambda *args: (__import__("pathlib").Path("/fake"), False),
     )
     monkeypatch.setattr("conda_exec.binaries.find_binary", lambda prefix, name: None)
     args = parser.parse_args(["ruff"])
@@ -425,7 +413,7 @@ def test_execute_run_passes_activate(
     )
     monkeypatch.setattr(
         "conda_exec.cache.CacheManager.get_or_create",
-        lambda self, key, specs, channels: (__import__("pathlib").Path("/fake"), False),
+        lambda *args: (__import__("pathlib").Path("/fake"), False),
     )
     monkeypatch.setattr(
         "conda_exec.binaries.find_binary",
@@ -444,7 +432,7 @@ def test_execute_run_progress_on_cache_miss(
 ):
     monkeypatch.setattr(
         "conda_exec.cache.CacheManager.get_or_create",
-        lambda self, key, specs, channels: (__import__("pathlib").Path("/fake"), True),
+        lambda *args: (__import__("pathlib").Path("/fake"), True),
     )
     monkeypatch.setattr(
         "conda_exec.binaries.find_binary",
@@ -468,7 +456,7 @@ def test_execute_run_no_progress_on_cache_hit(
 ):
     monkeypatch.setattr(
         "conda_exec.cache.CacheManager.get_or_create",
-        lambda self, key, specs, channels: (__import__("pathlib").Path("/fake"), False),
+        lambda *args: (__import__("pathlib").Path("/fake"), False),
     )
     monkeypatch.setattr(
         "conda_exec.binaries.find_binary",
@@ -490,7 +478,7 @@ def test_execute_run_conda_exec_error(
 ):
     from conda_exec.exceptions import SolveError
 
-    def fail_solve(self, key, specs, channels):
+    def fail_solve(*args):
         raise SolveError("ruff", "no candidates")
 
     monkeypatch.setattr("conda_exec.cache.CacheManager.get_or_create", fail_solve)
@@ -536,7 +524,7 @@ def test_execute_run_with_specs_reach_solver(
 
     monkeypatch.setattr(
         "conda_exec.cache.CacheManager.get_or_create",
-        lambda self, key, specs, channels: (
+        lambda self, key, specs, channels, refresh: (
             received_specs.append(specs),
             (__import__("pathlib").Path("/fake"), False),
         )[1],
@@ -568,7 +556,7 @@ def test_execute_run_channels_reach_solver(
 
     monkeypatch.setattr(
         "conda_exec.cache.CacheManager.get_or_create",
-        lambda self, key, specs, channels: (
+        lambda self, key, specs, channels, refresh: (
             received_channels.append(channels),
             (__import__("pathlib").Path("/fake"), False),
         )[1],
@@ -598,7 +586,7 @@ def test_execute_run_uses_configured_channels_when_omitted(
     )
     monkeypatch.setattr(
         "conda_exec.cache.CacheManager.get_or_create",
-        lambda self, key, specs, channels: (
+        lambda self, key, specs, channels, refresh: (
             received_channels.append(channels),
             (__import__("pathlib").Path("/fake"), False),
         )[1],
