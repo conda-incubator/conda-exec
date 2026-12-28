@@ -897,6 +897,25 @@ def test_script_requires_python_becomes_spec(
     assert "python >=3.12" in script_env[0]["specs"]
 
 
+@pytest.mark.parametrize("dependency", ["python-dateutil", "python", "python=3.12"])
+def test_script_requires_python_with_python_dependency(
+    parser: ArgumentParser,
+    write_script: Callable[..., Path],
+    script_env: list[dict],
+    dependency: str,
+):
+    script = write_script(
+        "# /// script\n"
+        '# requires-python = "<3.13"\n'
+        "# [tool.conda]\n"
+        f'# dependencies = ["{dependency}"]\n'
+        "# ///\n"
+    )
+
+    execute_run(parser.parse_args([str(script)]))
+    assert script_env[0]["specs"] == [dependency, "python <3.13"]
+
+
 def test_script_requires_python_only_creates_env(
     parser: ArgumentParser,
     write_script: Callable[..., Path],
