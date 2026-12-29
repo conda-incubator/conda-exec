@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "conda-exec"
 description = "Ephemeral package execution for conda -- run any conda package without installing it"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 readme = "README.md"
 license = "BSD-3-Clause"
 authors = [{ name = "Jannis Leidel", email = "jannis@leidel.info" }]
@@ -14,7 +14,6 @@ classifiers = [
   "License :: OSI Approved :: BSD License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
@@ -24,7 +23,7 @@ classifiers = [
 ]
 dependencies = [
   # conda is required but only available via conda, not PyPI:
-  # "conda >=25.1",
+  # "conda >=26.10",
   "packaging >=22.0",
   "rich >=13.0",
   "tomli >=2.4.1; python_version < '3.15'",
@@ -62,7 +61,7 @@ source = ["conda_exec"]
 branch = true
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py311"
 exclude = ["conda_exec/_version.py"]
 
 [tool.ruff.lint]
@@ -93,15 +92,15 @@ markers = [
 ]
 
 [tool.ty.environment]
-python-version = "3.10"
+python-version = "3.11"
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]
 platforms = ["linux-64", "osx-64", "osx-arm64", "win-64", "linux-aarch64"]
 
 [tool.pixi.dependencies]
-python = ">=3.10"
-conda = ">=25.1"
+python = ">=3.11"
+conda = ">=26.10"
 conda-lockfiles = ">=0.2.0"
 rich = ">=13.0"
 
@@ -130,9 +129,6 @@ sphinx-copybutton = ">=0.5"
 sphinx-sitemap = ">=2.5"
 sphinxcontrib-mermaid = ">=2.0"
 
-[tool.pixi.feature.py310.dependencies]
-python = "3.10.*"
-
 [tool.pixi.feature.py311.dependencies]
 python = "3.11.*"
 
@@ -152,7 +148,6 @@ python = "3.15.*"
 dev = { features = ["dev"], solve-group = "default" }
 test = { features = ["test"], solve-group = "default" }
 docs = { features = ["docs"], solve-group = "default" }
-test-py310 = ["test", "py310"]
 test-py311 = ["test", "py311"]
 test-py312 = ["test", "py312"]
 test-py313 = ["test", "py313"]

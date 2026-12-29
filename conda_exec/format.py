@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC
 from typing import TYPE_CHECKING
 
 from rich.markup import escape
@@ -28,14 +29,14 @@ def format_size(size_bytes: int) -> str:
 
 def format_age(dt: datetime | None) -> str:
     """Format a datetime as a human-readable age string."""
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     if dt is None:
         return "unknown"
 
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     total_seconds = int((now - dt).total_seconds())
 
     days = total_seconds // 86400

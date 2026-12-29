@@ -48,7 +48,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python: [py310, py311, py312, py313, py314, py315]
+        python: [py311, py312, py313, py314, py315]
         include:
           # macOS runners are scarce, so only test the newest Python there.
           - os: macos-latest

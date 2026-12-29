@@ -4,7 +4,7 @@ This tutorial walks through running a tool with conda-exec for the first time.
 
 ## Prerequisites
 
-- conda 25.1 or later
+- conda 26.10 or later
 - conda-exec installed (`conda install -c conda-forge conda-exec`)
 
 ## Step 1: Run a tool
