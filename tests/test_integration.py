@@ -28,8 +28,11 @@ def test_exec_end_to_end_binary_not_found(conda_cli: CondaCLIFixture):
 
 
 @pytest.mark.usefixtures("exec_home")
-def test_exec_end_to_end_with_binary(conda_cli: CondaCLIFixture):
-    out, err, code = conda_cli("exec", "-c", "conda-forge", "ruff", "--", "--help")
+@pytest.mark.parametrize(
+    "tool", [["ruff"], ["--spec", "ripgrep", "rg"]], ids=["tool", "spec"]
+)
+def test_exec_end_to_end_with_binary(conda_cli: CondaCLIFixture, tool: list[str]):
+    out, err, code = conda_cli("exec", "-c", "conda-forge", *tool, "--", "--help")
     assert code == 0
 
 

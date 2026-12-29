@@ -72,12 +72,13 @@ contain an executable matching the tool name.
 ```text
 conda exec: binary '<tool>' not found in cached environment
   hint: the package may not provide a '<tool>' executable
+  hint: run a command with another name with '--spec <package> <command>'
   hint: check the package contents with 'conda search --info <package>'
 ```
 
-This can happen when the package name differs from the executable it
-provides. For example, a package named `python-black` might install a
-binary called `black`.
+This happens when a command isn't named after its package. For example,
+the `ripgrep` package installs `rg`, so you need
+`conda exec --spec ripgrep rg`.
 
 ### PyPIDependencyError
 

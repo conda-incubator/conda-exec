@@ -125,10 +125,15 @@ which channel a package comes from.
 ## Package name and executable name
 
 Tool mode expects the executable name to match the parsed package name.
-There is no separate flag for "install package X but run executable Y".
 
-If the package name and executable differ, use a script, a named conda
-environment, or the package that matches the command you want to run.
+If they differ, pass the package with `--spec` and the executable as `TOOL`:
+
+```bash
+conda exec --spec "ripgrep>=14" rg TODO src/
+```
+
+The environment is named after the first `--spec` package, so `--list` shows
+this one as `ripgrep`.
 
 When the environment is solved but no matching executable exists,
 conda-exec raises `BinaryNotFoundError`.

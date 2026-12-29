@@ -90,25 +90,17 @@ conda exec -c conda-forge -c bioconda samtools view input.bam
 Add `--override-channels` when you want conda to ignore configured channels
 and search only the channels from the command line.
 
-## Handle package names and executable names
+## Run a command with a different name
 
-Tool mode assumes the package name and executable name match. This is the
-normal conda UX for command packages such as `ruff`, `samtools`, `jq`,
-`prettier`, and `shellcheck`.
+Tool mode assumes that a package and its command have the same name, as with
+`ruff`, `samtools`, or `jq`. If they differ, name the package with `--spec`:
 
-If a package installs an executable with a different name, conda-exec does
-not currently have a separate "install this package, run that binary" flag.
-Use one of these patterns instead:
+```bash
+conda exec --spec ripgrep rg TODO src/
+```
 
-- Find the conda package whose name matches the executable.
-- Use a script with inline metadata and call the desired executable from
-  Python.
-- Create a named environment and use
-  [conda run](https://docs.conda.io/projects/conda/en/stable/commands/run.html)
-  when the package layout is unusual or needs custom activation behavior.
-
-If conda-exec creates the environment but cannot find the expected binary,
-it reports `binary '<name>' not found in cached environment`.
+This also works for packages with several commands, such as `npx` from
+`nodejs`. Repeat `--spec` to install more than one package.
 
 ## Refresh one tool cache
 
