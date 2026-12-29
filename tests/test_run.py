@@ -54,10 +54,13 @@ def test_run_in_prefix_prepends_windows_paths(
     run_in_prefix(prefix, binary, [])
 
     path = recorder.first_call.kwargs["env"]["PATH"].split(os.pathsep)
-    assert path[:3] == [
+    assert path[:6] == [
         str(prefix / "Scripts"),
         str(prefix / "Library" / "bin"),
         str(prefix),
+        str(prefix / "bin"),
+        str(prefix / "Library" / "usr" / "bin"),
+        str(prefix / "Library" / "mingw-w64" / "bin"),
     ]
 
 

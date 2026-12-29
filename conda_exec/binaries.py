@@ -17,12 +17,18 @@ if TYPE_CHECKING:
 def bin_directories(prefix: Path) -> list[Path]:
     """Return the directories of a conda prefix that hold executables.
 
-    That is ``bin/`` on Unix, and ``Scripts/``, ``Library/bin/`` and the prefix
-    itself on Windows.
+    That is ``bin/`` on Unix, and the directories that conda adds to ``PATH`` on
+    Windows.
     """
     directories = [prefix / BIN_DIRECTORY]
     if on_win:
-        directories += [prefix / "Library" / "bin", prefix]
+        directories += [
+            prefix / "Library" / "bin",
+            prefix,
+            prefix / "bin",
+            prefix / "Library" / "usr" / "bin",
+            prefix / "Library" / "mingw-w64" / "bin",
+        ]
     return directories
 
 
