@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -19,7 +20,7 @@ from rich.markup import escape
 
 from . import binaries, conda_script, entrypoint, run, script
 from .cache import CacheManager
-from .cli import SCRIPT_EXTENSIONS, tool_looks_like_script
+from .cli import SCRIPT_EXTENSIONS, is_script_url, tool_looks_like_script
 from .exceptions import (
     BinaryNotFoundError,
     CondaExecError,
@@ -71,6 +72,22 @@ def execute_run(args: Namespace) -> int:
         print("       conda exec --list", file=sys.stderr)
         print("       conda exec --clean", file=sys.stderr)
         return 2
+
+    if is_script_url(tool):
+        from .remote import download_script
+
+        with tempfile.TemporaryDirectory(
+            prefix="conda-exec-", ignore_cleanup_errors=True
+        ) as directory:
+            try:
+                script_path = download_script(tool, Path(directory))
+            except CondaExecError as exc:
+                print_exec_error(exc)
+                return 1
+            conda_script_rc = execute_conda_script(args, script_path)
+            if conda_script_rc is not None:
+                return conda_script_rc
+            return execute_script(args, script_path)
 
     script_path = Path(tool)
     looks_like_script = args.script or tool_looks_like_script(tool)
@@ -162,7 +179,9 @@ def execute_conda_script(args: Namespace, script_path: Path) -> int | None:
             print_created_message("script", start_time)
 
         # Scripts can share an environment, so each one gets its own folder in it.
-        script_id = hashlib.sha256(os.fsencode(variables["SCRIPT"])).hexdigest()[:16]
+        # A script from a URL has another path in every run.
+        source = args.tool if is_script_url(args.tool) else variables["SCRIPT"]
+        script_id = hashlib.sha256(os.fsencode(source)).hexdigest()[:16]
         cache_dir = prefix / "conda-exec" / script_id / "cache"
         cache_dir.mkdir(parents=True, exist_ok=True)
         variables["CACHE"] = str(cache_dir)

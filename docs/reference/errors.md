@@ -125,6 +125,17 @@ Common causes are a missing `--script` option, a file without a block, a block
 with a missing or unknown key, and an entrypoint with shell syntax that isn't
 supported, such as pipes. See [conda-script blocks](conda-script.md) for the format.
 
+### RemoteScriptError
+
+Raised when a script can't be downloaded from its URL.
+
+```text
+conda exec: can't download <url>: <detail>
+```
+
+Besides network errors, this happens for URLs that don't use `https` or
+redirect to one that doesn't, for web pages, and for files larger than 10 MB.
+
 ### Script metadata parse error
 
 Raised when a `# /// script` block is malformed, unclosed, or contains

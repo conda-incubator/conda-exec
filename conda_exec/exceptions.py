@@ -98,6 +98,15 @@ class CondaScriptError(CondaExecError):
         super().__init__(self.error_message)
 
 
+class RemoteScriptError(CondaExecError):
+    """Raised when a script can't be downloaded."""
+
+    def __init__(self, url: str, detail: str, hints: list[str] | None = None) -> None:
+        self.error_message = f"can't download {url}: {detail}"
+        self.hints = hints or []
+        super().__init__(self.error_message)
+
+
 class ScriptLockError(CondaExecError):
     """Raised when script lockfile handling fails."""
 

@@ -88,6 +88,12 @@ conda-exec parses the entrypoint and starts its commands without a shell. The pa
 
 These environments are fully activated, which runs the `activate.d` scripts of the installed packages. This is code from the same packages that the script uses, so it adds no new source of code to trust.
 
+## Scripts from URLs
+
+A script from a URL can do everything that a local script can, and its author can change it between two runs. conda-exec doesn't check where it comes from or whether it changed, so it needs the same trust as any program you download and start.
+
+Only `https` is accepted, also after a redirect, so that nobody can change the script on its way to you. Downloads stop at 10 MB. The file is in a temporary directory that only your user can access, and is deleted when the script ends.
+
 ## Cache key validation
 
 Cache keys control which directory on disk an environment maps to. If a cache key could be manipulated to contain path traversal sequences, an attacker could potentially read from or write to arbitrary filesystem locations.

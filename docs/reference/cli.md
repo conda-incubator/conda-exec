@@ -75,7 +75,7 @@ ce --clean [OPTIONS] [TOOL]
 ### Arguments
 
 `TOOL`
-: Package to run, as a name or full match spec (e.g. `ruff` or `ruff>=0.4`). The binary name is extracted from the match spec automatically. With `--spec`, this is only the command to run. If the argument is a path to an existing file, conda-exec runs it as a Python script instead (see [Script mode](#script-mode) below). With `--script`, the argument is always a script file.
+: Package to run, as a name or full match spec (e.g. `ruff` or `ruff>=0.4`). The binary name is extracted from the match spec automatically. With `--spec`, this is only the command to run. If the argument is a path to an existing file, conda-exec runs it as a Python script instead (see [Script mode](#script-mode) below). With `--script`, the argument is always a script file. An `https` URL is downloaded and run as a script.
 
   See [Package specs](package-specs.md) for accepted match spec forms,
   quoting rules, channel behavior, and cache identity.
@@ -193,6 +193,9 @@ conda exec --lock --platform linux-64 --platform osx-arm64 script.py
 
 # Run a script in another language
 conda exec --script hello.R
+
+# Run a script from a URL
+conda exec https://example.com/script.py
 
 # Script without metadata (runs with current Python)
 conda exec hello.py
