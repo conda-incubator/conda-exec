@@ -42,19 +42,12 @@ Commands: TypeAlias = "list[list[Word]]"
 
 def parse(text: str, variables: dict[str, str]) -> Commands:
     """Split an entrypoint into commands, with variables already filled in."""
-    commands, end = parse_commands(text, 0, variables)
-    if end < len(text):
-        raise CondaScriptError("the entrypoint has a ')' without a '$('")
-    return commands
-
-
-def parse_commands(
-    text: str, position: int, variables: dict[str, str]
-) -> tuple[Commands, int]:
-    """Parse commands up to the end or a closing parenthesis."""
     commands: Commands = [[]]
     word: Word | None = None
     quoted = False
+    # What to continue with after each open "$(".
+    outer: list[tuple[Commands, Word, bool]] = []
+    position = 0
     while position < len(text):
         match = (QUOTED_TOKEN_RE if quoted else TOKEN_RE).match(text, position)
         if match is None:
@@ -62,18 +55,23 @@ def parse_commands(
                 f"the entrypoint has unsupported syntax at {text[position:]!r}",
                 ["it can only use quotes, ${VAR}, $(command) and &&"],
             )
-        kind, value = match.lastgroup, match[match.lastgroup or 0]
-        if kind == "close":
-            break
         position = match.end()
+        kind, value = match.lastgroup, match[match.lastgroup or 0]
         if kind == "space":
             word = None
             continue
+        if kind == "close" and not outer:
+            raise CondaScriptError("the entrypoint has a ')' without a '$('")
+        if kind in ("and", "close") and not commands[-1]:
+            raise CondaScriptError(f"the entrypoint has no command before '{value}'")
         if kind == "and":
-            if not commands[-1]:
-                raise CondaScriptError("the entrypoint has no command before '&&'")
             commands.append([])
             word = None
+            continue
+        if kind == "close":
+            inner = commands
+            commands, word, quoted = outer.pop()
+            word.append(Substitution(inner, quoted))
             continue
 
         if word is None:
@@ -90,19 +88,18 @@ def parse_commands(
                 )
             word.append(variables[value])
         elif kind == "open":
-            inner, position = parse_commands(text, position, variables)
-            if position == len(text):
-                raise CondaScriptError("the entrypoint has a '$(' without a ')'")
-            position += 1
-            word.append(Substitution(inner, quoted))
+            outer.append((commands, word, quoted))
+            commands, word, quoted = [[]], None, False
         else:
             word.append(value)
 
+    if outer:
+        raise CondaScriptError("the entrypoint has a '$(' without a ')'")
     if quoted:
         raise CondaScriptError("the entrypoint has a quote that isn't closed")
     if not commands[-1]:
         raise CondaScriptError("the entrypoint has an empty command")
-    return commands, position
+    return commands
 
 
 def run(commands: Commands, args: list[str], env: dict[str, str]) -> int:
@@ -118,27 +115,6 @@ def run(commands: Commands, args: list[str], env: dict[str, str]) -> int:
     return 0
 
 
-def capture(commands: Commands, env: dict[str, str]) -> str:
-    """Return the output of the commands in a ``$(command)``."""
-    output = ""
-    for words in commands:
-        if argv := expand(words, env):
-            result = subprocess.run(  # noqa: S603
-                argv,
-                env=env,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE,
-                encoding="utf-8",
-                errors="replace",
-            )
-            if result.returncode:
-                raise CondaScriptError(
-                    f"'{argv[0]}' failed with exit code {result.returncode}"
-                )
-            output += result.stdout
-    return output.removesuffix("\n")
-
-
 def expand(words: list[Word], env: dict[str, str]) -> list[str]:
     """Return the arguments of a command, with the full path of its program."""
     argv: list[str] = []
@@ -148,7 +124,25 @@ def expand(words: list[Word], env: dict[str, str]) -> list[str]:
             if isinstance(part, str):
                 fields[-1] += part
                 continue
-            output = capture(part.commands, env)
+            output = ""
+            for command in part.commands:
+                inner = expand(command, env)
+                if not inner:
+                    continue
+                result = subprocess.run(  # noqa: S603
+                    inner,
+                    env=env,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    encoding="utf-8",
+                    errors="replace",
+                )
+                if result.returncode:
+                    raise CondaScriptError(
+                        f"'{inner[0]}' failed with exit code {result.returncode}"
+                    )
+                output += result.stdout
+            output = output.removesuffix("\n")
             first, *others = [output] if part.quoted else re.split(r"\s+", output)
             fields[-1] += first
             fields += others

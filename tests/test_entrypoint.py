@@ -67,7 +67,7 @@ def test_entrypoint_arguments(ran: list[list[str]], text: str, expected: list[st
         ("&& a", "no command before"),
         ("a &&", "empty command"),
         ("", "empty command"),
-        ("a $()", "empty command"),
+        ("a $()", "no command before ')'"),
     ],
 )
 def test_entrypoint_rejects_syntax(text: str, message: str):

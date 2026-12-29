@@ -192,13 +192,6 @@ class ScriptLockManager:
         """Prefix lock content with conda-exec input metadata."""
         return f"{LOCK_INPUT_DIGEST_PREFIX}{input_digest}\n{lock_content.rstrip()}\n"
 
-    def read_input_digest(self, lock_content: str) -> str | None:
-        """Read the conda-exec input digest from generated lock content."""
-        for line in lock_content.splitlines()[:20]:
-            if line.startswith(LOCK_INPUT_DIGEST_PREFIX):
-                return line.removeprefix(LOCK_INPUT_DIGEST_PREFIX).strip()
-        return None
-
     def lock_matches_input(
         self,
         lock_content: str,
@@ -207,7 +200,11 @@ class ScriptLockManager:
         """Return whether generated lock content matches current script input."""
         if expected_input_digest is None:
             return True
-        return self.read_input_digest(lock_content) == expected_input_digest
+        for line in lock_content.splitlines()[:20]:
+            if line.startswith(LOCK_INPUT_DIGEST_PREFIX):
+                digest = line.removeprefix(LOCK_INPUT_DIGEST_PREFIX).strip()
+                return digest == expected_input_digest
+        return False
 
     def write_sidecar(self, script_path: Path, lock_content: str) -> Path:
         """Write sidecar lock data using an atomic replace."""

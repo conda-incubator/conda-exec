@@ -18,7 +18,6 @@ from .script import MAX_SCRIPT_SIZE, load_toml
 
 if TYPE_CHECKING:
     from pathlib import Path
-    from typing import Any
 
 OPENING_RE = re.compile(r"([\W_]+)/// conda-script\s*")
 KEYS = {"channels", "dependencies", "entrypoint", "tool"}
@@ -93,31 +92,28 @@ def parse_block(toml_str: str) -> CondaScriptMetadata:
     dependencies = data.get("dependencies", {})
     if not isinstance(dependencies, dict):
         raise CondaScriptError("'dependencies' must be a table")
-    specs = [build_spec(name, value) for name, value in dependencies.items()]
-    return CondaScriptMetadata(channels, specs, entrypoint)
-
-
-def build_spec(name: str, value: Any) -> str:
-    """Turn an entry of the ``dependencies`` table into a match spec."""
-    fields = {"version": value} if isinstance(value, str) else value
-    if not isinstance(fields, dict):
-        raise CondaScriptError(f"dependency '{name}' must be a string or a table")
-
     supported = SPEC_KEYS
     if context.solver == "rattler":
         supported = SPEC_KEYS | RATTLER_SPEC_KEYS
-    if unsupported := fields.keys() - supported:
-        raise CondaScriptError(
-            f"dependency '{name}' uses unsupported keys: "
-            f"{', '.join(sorted(unsupported))}",
-            ["'when', 'extras' and 'flags' need conda's rattler solver"]
-            if unsupported & RATTLER_SPEC_KEYS
-            else None,
-        )
-    for key, field in fields.items():
-        if not field or not isinstance(field, list if key in LIST_SPEC_KEYS else str):
-            raise CondaScriptError(f"dependency '{name}' has an invalid '{key}'")
-    try:
-        return str(MatchSpec(name=name, **fields))
-    except CondaError as exc:
-        raise CondaScriptError(f"dependency '{name}' is invalid: {exc}") from exc
+    specs = []
+    for name, value in dependencies.items():
+        fields = {"version": value} if isinstance(value, str) else value
+        if not isinstance(fields, dict):
+            raise CondaScriptError(f"dependency '{name}' must be a string or a table")
+        if unsupported := fields.keys() - supported:
+            raise CondaScriptError(
+                f"dependency '{name}' uses unsupported keys: "
+                f"{', '.join(sorted(unsupported))}",
+                ["'when', 'extras' and 'flags' need conda's rattler solver"]
+                if unsupported & RATTLER_SPEC_KEYS
+                else None,
+            )
+        for key, field in fields.items():
+            field_type = list if key in LIST_SPEC_KEYS else str
+            if not field or not isinstance(field, field_type):
+                raise CondaScriptError(f"dependency '{name}' has an invalid '{key}'")
+        try:
+            specs.append(str(MatchSpec(name=name, **fields)))
+        except CondaError as exc:
+            raise CondaScriptError(f"dependency '{name}' is invalid: {exc}") from exc
+    return CondaScriptMetadata(channels, specs, entrypoint)

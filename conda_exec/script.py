@@ -29,14 +29,6 @@ class ScriptMetadata:
     conda_channels: tuple[str, ...] = ()
 
 
-@dataclass(frozen=True)
-class ScriptBlocks:
-    """Extracted script-adjacent metadata blocks."""
-
-    script: str | None = None
-    lock: str | None = None
-
-
 def parse_script_metadata(path_or_text: str) -> ScriptMetadata | None:
     """Extract PEP 723 inline metadata from a Python script.
 
@@ -114,27 +106,6 @@ def parse_script_metadata_block(toml_str: str) -> ScriptMetadata:
         pypi_dependencies=tuple(pypi_deps),
         conda_dependencies=tuple(conda_deps),
         conda_channels=tuple(conda_channels),
-    )
-
-
-def read_script_blocks(path: str, *, lock_block_type: str) -> ScriptBlocks:
-    """Read script metadata and lock blocks from a script file in one pass."""
-    from pathlib import Path
-
-    script_path = Path(path)
-    if script_path.stat().st_size > MAX_SCRIPT_SIZE:
-        return ScriptBlocks()
-
-    with script_path.open(encoding="utf-8") as source_file:
-        blocks = extract_script_blocks(
-            source_file,
-            block_types=("script", lock_block_type),
-            strict_block_types=("script",),
-        )
-
-    return ScriptBlocks(
-        script=blocks.get("script"),
-        lock=blocks.get(lock_block_type),
     )
 
 

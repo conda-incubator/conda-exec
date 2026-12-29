@@ -183,13 +183,17 @@ def execute_script(args: Namespace, script_path: Path) -> int:
     try:
         from .lockfile import LOCK_BLOCK_TYPE, ScriptLockManager
 
-        blocks = script.read_script_blocks(
-            str(script_path),
-            lock_block_type=LOCK_BLOCK_TYPE,
-        )
+        blocks: dict[str, str] = {}
+        if script_path.stat().st_size <= script.MAX_SCRIPT_SIZE:
+            with script_path.open(encoding="utf-8") as source_file:
+                blocks = script.extract_script_blocks(
+                    source_file,
+                    block_types=("script", LOCK_BLOCK_TYPE),
+                    strict_block_types=("script",),
+                )
         metadata = (
-            script.parse_script_metadata_block(blocks.script)
-            if blocks.script is not None
+            script.parse_script_metadata_block(blocks["script"])
+            if "script" in blocks
             else None
         )
 
@@ -208,7 +212,7 @@ def execute_script(args: Namespace, script_path: Path) -> int:
             metadata,
             cache,
             locks,
-            embedded_lock_content=blocks.lock,
+            embedded_lock_content=blocks.get(LOCK_BLOCK_TYPE),
             input_digest=input_digest,
             cli_channels=cli_channels,
         )
@@ -221,7 +225,9 @@ def execute_script(args: Namespace, script_path: Path) -> int:
                     "cannot generate lock data for a script without metadata",
                     hints=["add a PEP 723 '# /// script' block or pass --with"],
                 )
-            return run_script_directly(script_path, tool_args)
+            return run.run_command(
+                [sys.executable, str(script_path.resolve()), *tool_args]
+            )
 
         if has_pypi_deps:
             from .pypi import is_available
@@ -282,20 +288,7 @@ def execute_script(args: Namespace, script_path: Path) -> int:
         if metadata and metadata.requires_python:
             check_requires_python(prefix, metadata.requires_python)
 
-        python = binaries.find_python(prefix)
-        if python is None:
-            print(
-                "conda exec: python not found in script environment",
-                file=sys.stderr,
-            )
-            return 1
-
-        return run.run_in_prefix(
-            prefix,
-            python,
-            [str(script_path.resolve()), *tool_args],
-            activate=args.activate,
-        )
+        return run_python_script(prefix, script_path, tool_args, args.activate)
 
     except CondaExecError as exc:
         print_exec_error(exc)
@@ -335,7 +328,7 @@ def run_existing_lock(
             print_created_message("locked script", start_time)
         if metadata and metadata.requires_python:
             check_requires_python(prefix, metadata.requires_python)
-        return run_locked_script(
+        return run_python_script(
             prefix,
             script_path,
             strip_tool_separator(args),
@@ -351,13 +344,13 @@ def run_existing_lock(
         return None
 
 
-def run_locked_script(
+def run_python_script(
     prefix: Path,
     script_path: Path,
     args: list[str],
     activate: bool,
 ) -> int:
-    """Run a script from an environment created from lock data."""
+    """Run a script with the Python of its environment."""
     python = binaries.find_python(prefix)
     if python is None:
         print(
@@ -372,8 +365,3 @@ def run_locked_script(
         [str(script_path.resolve()), *args],
         activate=activate,
     )
-
-
-def run_script_directly(script_path: Path, args: list[str]) -> int:
-    """Run a script with the current Python when no deps are declared."""
-    return run.run_command([sys.executable, str(script_path.resolve()), *args])
