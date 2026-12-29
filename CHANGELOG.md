@@ -13,6 +13,8 @@ the first time it runs. To remove the old ones, run
   `conda-script` block. The format is a draft, so running these scripts needs
   the new `--script` option. (#60, #63)
 - `--script` also runs Python scripts without a file extension. (#60)
+- Scripts can be run from an `https` URL, as in
+  `conda exec https://example.com/script.py`. (#65)
 - `--spec` installs a package that has another name than the command, as in
   `conda exec --spec ripgrep rg`. (#59)
 - Python 3.15 is supported. (#44)

@@ -28,6 +28,11 @@ def tool_looks_like_script(tool: str) -> bool:
     )
 
 
+def is_script_url(tool: str) -> bool:
+    """Return whether a tool argument is the URL of a script."""
+    return tool.lower().startswith(("https://", "http://"))
+
+
 class ToolAction(Action):
     """Validate positional TOOL constraints that depend on earlier flags."""
 
@@ -44,14 +49,15 @@ class ToolAction(Action):
         if values is not None:
             if namespace.embed and not namespace.lock:
                 parser.error("--embed requires --lock")
-            is_script = (namespace.script or tool_looks_like_script(values)) and Path(
+            is_file = (namespace.script or tool_looks_like_script(values)) and Path(
                 values
             ).is_file()
+            is_script = is_file or is_script_url(values)
             if namespace.script and not is_script:
                 parser.error(f"script file not found: {values}")
             if namespace.specs and is_script:
                 parser.error("--spec doesn't work with script files, use --with")
-            if namespace.lock and not is_script:
+            if namespace.lock and not is_file:
                 parser.error("--lock is only supported for existing script files")
         setattr(namespace, self.dest, values)
 

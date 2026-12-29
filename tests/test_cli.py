@@ -328,23 +328,26 @@ def test_execute_run_missing_tool(
 
 
 @pytest.mark.parametrize(
-    ("options", "message"),
+    ("argv", "message"),
     [
-        ([], "script file not found"),
-        (["--spec", "jq"], "--spec doesn't work with script files"),
+        (["--script", "missing"], "script file not found"),
+        (["--script", "--spec", "jq", "hello"], "--spec doesn't work with script"),
+        (["--spec", "jq", "https://example.com/a.py"], "--spec doesn't work with"),
+        (["--lock", "https://example.com/a.py"], "--lock is only supported"),
     ],
-    ids=["missing", "spec"],
+    ids=["missing", "spec", "url-spec", "url-lock"],
 )
 def test_parse_script_errors(
     parser: ArgumentParser,
     write_script: Callable[..., Path],
+    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture,
-    options: list[str],
+    argv: list[str],
     message: str,
 ):
-    tool = str(write_script("", "hello")) if options else "missing"
+    monkeypatch.chdir(write_script("", "hello").parent)
     with pytest.raises(SystemExit):
-        parser.parse_args(["--script", *options, tool])
+        parser.parse_args(argv)
     assert message in capsys.readouterr().err
 
 

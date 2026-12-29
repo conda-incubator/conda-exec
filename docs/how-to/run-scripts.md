@@ -135,6 +135,28 @@ Scripts without metadata are passed through as-is:
 conda exec hello.py
 ```
 
+## Run a script from a URL
+
+Use the `https` address of the script instead of a path:
+
+```bash
+conda exec https://example.com/script.py
+```
+
+conda-exec downloads the script for every run and deletes it afterwards. The
+environment is cached as usual. For scripts in other languages, add `--script`.
+
+On GitHub, use the link of the "Raw" button. A link with a commit hash instead
+of a branch name always gets the same version of the script.
+
+```{warning}
+The script runs with your permissions, and its author can change it at any
+time. Only run scripts from sources you trust.
+```
+
+`--lock` needs a local file, but lock data that is embedded in the script is
+used.
+
 ## Make scripts directly executable
 
 Add a shebang line to run scripts without typing `conda exec` or `ce`:
