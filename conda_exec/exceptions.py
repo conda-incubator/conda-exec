@@ -101,8 +101,8 @@ class CondaScriptError(CondaExecError):
 class RemoteScriptError(CondaExecError):
     """Raised when a script can't be downloaded."""
 
-    def __init__(self, url: str, detail: str, hints: list[str] | None = None) -> None:
-        self.error_message = f"can't download {url}: {detail}"
+    def __init__(self, detail: str, hints: list[str] | None = None) -> None:
+        self.error_message = f"can't download the script: {detail}"
         self.hints = hints or []
         super().__init__(self.error_message)
 

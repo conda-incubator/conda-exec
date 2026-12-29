@@ -130,11 +130,12 @@ supported, such as pipes. See [conda-script blocks](conda-script.md) for the for
 Raised when a script can't be downloaded from its URL.
 
 ```text
-conda exec: can't download <url>: <detail>
+conda exec: can't download the script: <detail>
 ```
 
 Besides network errors, this happens for URLs that don't use `https` or
 redirect to one that doesn't, for web pages, and for files larger than 10 MB.
+The message leaves out the URL, because it can contain a token.
 
 ### Script metadata parse error
 

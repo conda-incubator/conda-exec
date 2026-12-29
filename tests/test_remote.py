@@ -9,6 +9,8 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
+from conda.exceptions import OfflineError
+from requests import ConnectionError as RequestsConnectionError
 from requests import Response
 
 from conda_exec.exceptions import RemoteScriptError
@@ -40,8 +42,11 @@ def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
         status: int = 200,
         content_type: str = "text/plain",
         redirect: str | None = None,
+        error: Exception | None = None,
     ) -> None:
         def get(url: str, **kwargs: object) -> Response:
+            if error:
+                raise error
             hops = []
             for hop_url in (url, redirect) if redirect else (url,):
                 hop = Response()
@@ -86,13 +91,24 @@ def test_download_script(
     ("url", "response", "message"),
     [
         ("http://example.com/a.py", {}, "only https"),
-        ("https://[x/a.py", {}, "Invalid IPv6 URL"),
+        ("https://[x/a.py", {}, "ValueError"),
+        (URL, {"error": RequestsConnectionError(f"{URL}?secret")}, "ConnectionError"),
+        (URL, {"error": OfflineError(f"{URL}?secret")}, "OfflineError"),
         (URL, {"status": 404}, "404"),
-        (URL, {"redirect": "http://example.com/a.py"}, "without https"),
+        (URL, {"redirect": "http://example.com/a.py?secret"}, "without https"),
         (URL, {"content_type": "text/html; charset=utf-8"}, "web page"),
         (URL, {"content": "x" * 11}, "too large"),
     ],
-    ids=["http", "invalid", "status", "redirect", "html", "size"],
+    ids=[
+        "http",
+        "invalid",
+        "connection",
+        "offline",
+        "status",
+        "redirect",
+        "html",
+        "size",
+    ],
 )
 def test_download_script_errors(
     serve: Callable[..., None],
@@ -104,8 +120,9 @@ def test_download_script_errors(
 ):
     monkeypatch.setattr("conda_exec.remote.MAX_SCRIPT_SIZE", 10)
     serve(**response)
-    with pytest.raises(RemoteScriptError, match=message):
-        download_script(url, tmp_path)
+    with pytest.raises(RemoteScriptError, match=message) as exc:
+        download_script(f"{url}?secret", tmp_path)
+    assert "secret" not in str(exc.value)
     assert list(tmp_path.iterdir()) == []
 
 

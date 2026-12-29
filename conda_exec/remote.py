@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 def download_script(url: str, directory: Path) -> Path:
     """Download a script to a directory and return its path."""
     if not url.lower().startswith("https://"):
-        raise RemoteScriptError(url, "only https is supported")
+        raise RemoteScriptError("only https is supported")
 
     content = bytearray()
     try:
@@ -30,24 +30,26 @@ def download_script(url: str, directory: Path) -> Path:
         with session.get(
             url, stream=True, proxies=session.proxies, timeout=timeout
         ) as response:
-            response.raise_for_status()
+            if not response.ok:
+                raise RemoteScriptError(f"HTTP status {response.status_code}")
             hops = [*response.history, response]
             if not all(hop.url.lower().startswith("https://") for hop in hops):
-                raise RemoteScriptError(url, "it redirects to a URL without https")
+                raise RemoteScriptError("it redirects to a URL without https")
             if response.headers.get("Content-Type", "").startswith("text/html"):
                 raise RemoteScriptError(
-                    url, "it's a web page", ["use the link to the raw file"]
+                    "it's a web page", ["use the link to the raw file"]
                 )
             for chunk in response.iter_content(64 * 1024):
                 content += chunk
                 if len(content) > MAX_SCRIPT_SIZE:
-                    raise RemoteScriptError(url, "the file is too large")
+                    raise RemoteScriptError("the file is too large")
 
         # Keep the name, because the extension can tell which language it is.
         name = re.sub(r"[^\w.-]", "_", PurePosixPath(urlsplit(url).path).name)
         path = directory / (name.strip(".") or "script")
         path.write_bytes(content)
-    # All errors of requests are OSErrors or ValueErrors.
+    # All errors of requests are OSErrors or ValueErrors. Their messages can have
+    # URLs with tokens, which conda or a redirect added.
     except (OfflineError, OSError, ValueError) as exc:
-        raise RemoteScriptError(url, str(exc)) from exc
+        raise RemoteScriptError(type(exc).__name__) from exc
     return path
