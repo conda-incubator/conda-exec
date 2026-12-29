@@ -39,6 +39,7 @@ prefixes, packages and entrypoints for some languages:
 | Batch | `:: ` | | `${SCRIPT}` |
 | Go | `// ` | `go` | `go run ${SCRIPT}` |
 | JavaScript | `// ` | `nodejs` | `node ${SCRIPT}` |
+| Julia | `# ` | `julia` | `julia ${SCRIPT}` |
 | Lua | `-- ` | `lua` | `lua ${SCRIPT}` |
 | Perl | `# ` | `perl` | `perl ${SCRIPT}` |
 | PowerShell | `# ` | `powershell` | `pwsh -NoProfile -File ${SCRIPT}` |
@@ -49,7 +50,9 @@ prefixes, packages and entrypoints for some languages:
 In Batch files, use `::` for the block, because the prefix can't contain
 letters such as `REM`.
 
-There is no `bash` package for Windows.
+conda-forge has no `bash` and `julia` packages for Windows. For macOS, it only
+has an Intel build of `julia`. To use it on Apple silicon, set
+`CONDA_SUBDIR=osx-64`.
 
 ## Combine command-line tools in a shell script
 
