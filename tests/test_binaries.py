@@ -17,7 +17,7 @@ from conda_exec.binaries import find_binary, find_program, find_python
 
 @pytest.fixture
 def unix_prefix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setattr("conda_exec.binaries.BIN_DIRECTORY", "bin")
+    monkeypatch.setattr("conda.activate.on_win", False)
     monkeypatch.setattr("conda_exec.binaries.on_win", False)
     env_prefix = tmp_path / "env"
     (env_prefix / "bin").mkdir(parents=True)
@@ -26,7 +26,7 @@ def unix_prefix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def win_prefix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setattr("conda_exec.binaries.BIN_DIRECTORY", "Scripts")
+    monkeypatch.setattr("conda.activate.on_win", True)
     monkeypatch.setattr("conda_exec.binaries.on_win", True)
     env_prefix = tmp_path / "env"
     env_prefix.mkdir()
@@ -46,7 +46,7 @@ def test_find_binary_unix_missing(unix_prefix: Path):
 
 
 def test_find_binary_no_bin_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr("conda_exec.binaries.BIN_DIRECTORY", "bin")
+    monkeypatch.setattr("conda.activate.on_win", False)
     monkeypatch.setattr("conda_exec.binaries.on_win", False)
     assert find_binary(tmp_path, "ruff") is None
 
@@ -60,6 +60,7 @@ def test_find_binary_no_bin_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         "bin",
         "Library/usr/bin",
         "Library/mingw-w64/bin",
+        "Library/ucrt64/bin",
     ],
 )
 @pytest.mark.parametrize("ext", [".exe", ".bat", ".cmd"])

@@ -3,33 +3,18 @@
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING
+from pathlib import Path
 
+from conda.activate import PosixActivator
 from conda.common.compat import on_win
-from conda.common.path import BIN_DIRECTORY
 
 WIN_EXTENSIONS = (".exe", ".bat", ".cmd")
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
 
 def bin_directories(prefix: Path) -> list[Path]:
-    """Return the directories of a conda prefix that hold executables.
-
-    That is ``bin/`` on Unix, and the directories that conda adds to ``PATH`` on
-    Windows.
-    """
-    directories = [prefix / BIN_DIRECTORY]
-    if on_win:
-        directories += [
-            prefix / "Library" / "bin",
-            prefix,
-            prefix / "bin",
-            prefix / "Library" / "usr" / "bin",
-            prefix / "Library" / "mingw-w64" / "bin",
-        ]
-    return directories
+    """Return the directories of a conda prefix that conda adds to ``PATH``."""
+    # conda has no public function for this, and build_activate() has side effects.
+    return [Path(d) for d in PosixActivator()._get_path_dirs(str(prefix))]
 
 
 def find_binary(prefix: Path, name: str) -> Path | None:

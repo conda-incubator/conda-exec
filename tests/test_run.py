@@ -15,13 +15,14 @@ from conda.common.compat import on_win
 if TYPE_CHECKING:
     from pytest_subprocess import FakeProcess
 
+from conda_exec.binaries import bin_directories
 from conda_exec.exceptions import CondaScriptError
 from conda_exec.run import build_activated_env, build_script_env, run_in_prefix
 
 
 @pytest.fixture
 def patch_bin_dir(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr("conda_exec.binaries.BIN_DIRECTORY", "bin")
+    monkeypatch.setattr("conda.activate.on_win", False)
     monkeypatch.setattr("conda_exec.binaries.on_win", False)
 
 
@@ -47,21 +48,16 @@ def test_run_in_prefix_prepends_windows_paths(
     fp: FakeProcess,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    monkeypatch.setattr("conda_exec.binaries.BIN_DIRECTORY", "Scripts")
+    monkeypatch.setattr("conda.activate.on_win", True)
     monkeypatch.setattr("conda_exec.binaries.on_win", True)
     recorder = fp.register([str(binary)], returncode=0)
 
     run_in_prefix(prefix, binary, [])
 
     path = recorder.first_call.kwargs["env"]["PATH"].split(os.pathsep)
-    assert path[:6] == [
-        str(prefix / "Scripts"),
-        str(prefix / "Library" / "bin"),
-        str(prefix),
-        str(prefix / "bin"),
-        str(prefix / "Library" / "usr" / "bin"),
-        str(prefix / "Library" / "mingw-w64" / "bin"),
-    ]
+    directories = [str(directory) for directory in bin_directories(prefix)]
+    assert path[: len(directories)] == directories
+    assert str(prefix / "Library" / "bin") in directories
 
 
 @pytest.mark.usefixtures("patch_bin_dir")
