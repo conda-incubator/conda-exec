@@ -30,8 +30,53 @@ console.log(`Hello from Node.js ${process.version}`, process.argv.slice(2));
 conda exec --script hello.js
 ```
 
-Every line of the block starts with the same comment prefix. Use the one of
-your language, such as `# ` for R or `-- ` for Lua.
+Every line of the block starts with the same comment prefix. These are the
+prefixes, packages and entrypoints for some languages:
+
+| Language | Prefix | Package | Entrypoint |
+|---|---|---|---|
+| Bash | `# ` | `bash` | `bash ${SCRIPT}` |
+| Batch | `:: ` | | `${SCRIPT}` |
+| Go | `// ` | `go` | `go run ${SCRIPT}` |
+| JavaScript | `// ` | `nodejs` | `node ${SCRIPT}` |
+| Lua | `-- ` | `lua` | `lua ${SCRIPT}` |
+| Perl | `# ` | `perl` | `perl ${SCRIPT}` |
+| PowerShell | `# ` | `powershell` | `pwsh -NoProfile -File ${SCRIPT}` |
+| R | `# ` | `r-base` | `Rscript ${SCRIPT}` |
+| Ruby | `# ` | `ruby` | `ruby ${SCRIPT}` |
+| Rust | `// ` | `rust` | `rustc ${SCRIPT} -o ${CACHE}/main && ${CACHE}/main` |
+
+In Batch files, use `::` for the block, because the prefix can't contain
+letters such as `REM`.
+
+There is no `bash` package for Windows.
+
+## Combine command-line tools in a shell script
+
+List the tools as dependencies, and use them in the script as if they were
+installed. This script prints the positions of the reads in a SAM or BAM file:
+
+```bash
+# /// conda-script
+# channels = ["conda-forge", "bioconda"]
+# entrypoint = "bash ${SCRIPT}"
+#
+# [dependencies]
+# bash = "*"
+# samtools = ">=1.19"
+# bedtools = ">=2.31"
+# /// end-conda-script
+set -euo pipefail
+
+samtools view -b "$1" | bedtools bamtobed -i -
+```
+
+```bash
+conda exec --script positions.sh reads.sam
+```
+
+This works in every language. For example, a PowerShell script can use `git`,
+and a Rust program can start `sqlite3`.
 
 ## Compile a script and run the result
 
@@ -89,6 +134,34 @@ glib = "*"
 pkg-config = "*"
 ```
 
+## Use npm packages
+
+Many JavaScript libraries are only on npm. Install them into `${CACHE}` before
+the script runs, and tell Node.js where to find them:
+
+```javascript
+// /// conda-script
+// channels = ["conda-forge"]
+// entrypoint = "npm install --silent --prefix ${CACHE} axios && env NODE_PATH=${CACHE}/node_modules node ${SCRIPT}"
+//
+// [dependencies]
+// nodejs = "*"
+// /// end-conda-script
+const axios = require('axios');
+
+axios
+    .get('https://api.github.com/repos/conda-incubator/conda-exec')
+    .then((response) => console.log(response.data.full_name));
+```
+
+```bash
+conda exec --script repo.js
+```
+
+Later runs are faster, because npm finds the packages in `${CACHE}`. This
+entrypoint needs the `env` command, so it works on Linux and macOS. `NODE_PATH`
+only works with `require()`, and `import` ignores it.
+
 ## Pass arguments
 
 Arguments after the script go to the last command of the entrypoint. In the
@@ -135,8 +208,8 @@ entrypoint = "bash -c 'sort \"$1\" | uniq -c' bash ${SCRIPT}"
 
 ## Start the script directly
 
-If your language ignores a first line that starts with `#!`, as R and
-JavaScript do, add this one:
+If your language ignores a first line that starts with `#!`, as Bash, R,
+JavaScript and Rust do, add this one:
 
 ```text
 #!/usr/bin/env -S ce --script
