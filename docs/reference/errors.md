@@ -123,7 +123,7 @@ conda exec: conda-script error: <detail>
 
 Common causes are a missing `--script` option, a block with a missing or
 unknown key, and an entrypoint with shell syntax that isn't supported, such as
-pipes.
+pipes. See [conda-script blocks](conda-script.md) for the format.
 
 ### Script metadata parse error
 

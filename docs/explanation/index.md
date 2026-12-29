@@ -44,6 +44,13 @@ How the environment cache works.
 Why lock data is separate from inline dependency metadata.
 :::
 
+:::{grid-item-card} {octicon}`file-code` Scripts in any language
+:link: conda-script
+:link-type: doc
+
+Why conda-script blocks exist and how their design was chosen.
+:::
+
 :::{grid-item-card} {octicon}`shield` Security model
 :link: security
 :link-type: doc

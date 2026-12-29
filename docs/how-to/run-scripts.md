@@ -10,6 +10,9 @@ parsing.
 
 The examples below show complete metadata blocks you can copy into a script.
 
+For R, C and other languages, see
+[Run scripts in other languages](run-other-languages.md).
+
 ## Conda-only dependencies
 
 Use TOML syntax and the `[tool.conda]` table to declare conda packages:
@@ -110,44 +113,6 @@ Scripts without metadata are passed through as-is:
 ```bash
 conda exec hello.py
 ```
-
-## Scripts in other languages
-
-```{warning}
-This is experimental. It follows a
-[draft](https://github.com/prefix-dev/pixi/issues/3751) that can still change.
-```
-
-A `conda-script` block says which packages a script needs and how to run it.
-It works in any language with line comments, for example C:
-
-```c
-// /// conda-script
-// channels = ["conda-forge"]
-// entrypoint = "gcc ${SCRIPT} -o ${CACHE}/hello && ${CACHE}/hello"
-//
-// [dependencies]
-// gcc = "*"
-// /// end-conda-script
-#include <stdio.h>
-
-int main(void) {
-    printf("Hello from C\n");
-    return 0;
-}
-```
-
-Pass `--script` to run it:
-
-```bash
-conda exec --script hello.c
-```
-
-`${SCRIPT}` is the path of the script, and `${CACHE}` is a folder for files
-that should still be there on the next run. To run a script directly, start it
-with `#!/usr/bin/env -S ce --script`, if the language allows such a line. See
-[the reference](#conda-script-block) for all
-keys and the entrypoint syntax.
 
 ## Make scripts directly executable
 

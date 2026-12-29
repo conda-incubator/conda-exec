@@ -16,6 +16,13 @@ Task-oriented guides for specific use cases.
 Run Python scripts with inline dependency metadata.
 :::
 
+:::{grid-item-card} {octicon}`file-code` Run scripts in other languages
+:link: run-other-languages
+:link-type: doc
+
+Run R, C, JavaScript and other scripts with a conda-script block.
+:::
+
 :::{grid-item-card} {octicon}`tools` Run command-line tools
 :link: run-tools
 :link-type: doc

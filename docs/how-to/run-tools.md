@@ -102,6 +102,11 @@ conda exec --spec ripgrep rg TODO src/
 This also works for packages with several commands, such as `npx` from
 `nodejs`. Repeat `--spec` to install more than one package.
 
+:::{image} ../../demos/command-name.gif
+:alt: Demo showing conda exec --spec running rg from ripgrep and npx from nodejs
+:width: 100%
+:::
+
 ## Refresh one tool cache
 
 Use `--refresh` when you want to discard the cached environment for exactly

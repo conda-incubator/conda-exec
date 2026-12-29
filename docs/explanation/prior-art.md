@@ -41,6 +41,14 @@ conda-exec is fundamentally different: it resolves package specs, creates
 cached environments via the solver, discovers binaries, and manages the
 cache lifecycle.
 
+## conda-script in pixi
+
+[pixi](https://pixi.sh) runs scripts in any language with
+`pixi run --script`. The packages and the command are in a `conda-script` block
+in the script, a [draft format](https://github.com/prefix-dev/pixi/issues/3751)
+by pixi's developers. conda-exec reads the same block, so a script can work with
+both tools. See [Scripts in any language](conda-script.md).
+
 ## Comparable tools in other ecosystems
 
 conda-exec fills the same role as these tools in their respective ecosystems:

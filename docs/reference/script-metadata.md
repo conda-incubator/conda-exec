@@ -5,6 +5,8 @@ script metadata for declaring dependencies directly inside a Python script.
 When you run `conda exec script.py`, conda-exec parses any metadata block
 in the file and creates a cached environment with the declared dependencies.
 
+For scripts in other languages, see [conda-script blocks](conda-script.md).
+
 ## Block syntax
 
 Metadata is embedded in a comment block delimited by `# /// script` and
@@ -184,58 +186,6 @@ Generated lock data includes an input digest. conda-exec only uses it
 automatically when the digest matches the current dependency input. See
 [Script lock reference](script-locks.md) for the exact discovery and
 invalidation rules.
-
-(conda-script-block)=
-
-## `conda-script` block
-
-Scripts in any language can use a `conda-script` block. The format is a
-[draft](https://github.com/prefix-dev/pixi/issues/3751), so conda-exec only
-runs these scripts with the `--script` option.
-
-```r
-# /// conda-script
-# channels = ["conda-forge"]
-# entrypoint = "Rscript ${SCRIPT}"
-#
-# [dependencies]
-# r-base = ">=4.4"
-# r-jsonlite = "*"
-# /// end-conda-script
-```
-
-Every line starts with the same comment prefix, such as `# `, `// ` or `-- `.
-A file can have one block, and it can't have a `# /// script` block as well.
-
-`channels`
-: Required. The channels to search. Channels from `-c` come after them.
-
-`entrypoint`
-: Required. The command that runs the script, or a table with a command for
-  each platform. The keys of the table are platforms such as `linux-64`, or
-  `linux`, `osx`, `win` and `unix`. The most specific key wins.
-
-`[dependencies]`
-: Package names with a version, or with a table of `version`, `build`,
-  `channel`, `url`, `md5` and `sha256`. The keys `when`, `extras` and `flags`
-  need conda's rattler solver. The draft's `build-number` and `subdir` are
-  rejected, because conda's solvers ignore them.
-
-`[tool]`
-: Ignored.
-
-The entrypoint isn't run by a shell. It can use:
-
-- single and double quotes
-- `${SCRIPT}`, the absolute path of the script
-- `${CACHE}`, a folder for this script that is kept until its environment is
-  removed or refreshed
-- `$(command)`, which is replaced by the output of the command
-- `&&` between commands
-
-Arguments from the command line are added to the last command. The commands run
-in the current directory with the environment activated, including its
-`activate.d` scripts. `--lock` doesn't work with these scripts.
 
 ## Examples
 

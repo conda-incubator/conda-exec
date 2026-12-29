@@ -23,6 +23,13 @@ Get started with conda-exec by running your first command.
 Run a Python script with inline dependency metadata.
 :::
 
+:::{grid-item-card} {octicon}`file-code` Run an R script
+:link: run-r-script
+:link-type: doc
+
+Run an R script that brings its own R and packages.
+:::
+
 :::{grid-item-card} {octicon}`lock` Share a locked script
 :link: share-locked-script
 :link-type: doc

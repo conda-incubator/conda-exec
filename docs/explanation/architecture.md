@@ -62,6 +62,15 @@ flowchart TD
     P --> Q(["Exit code forwarded"])
 ```
 
+### Scripts in other languages
+
+With `--script`, a file with a
+[`conda-script` block](../reference/conda-script.md) takes a different path.
+`conda_script.py` parses the block, and `cache.py` creates the environment as
+for any other script. Then `run.py` activates the environment, and
+`entrypoint.py` parses the entrypoint and runs its commands. See
+[Scripts in any language](conda-script.md) for the design decisions.
+
 ## Why not conda run?
 
 [conda run](https://docs.conda.io/projects/conda/en/stable/commands/run.html)

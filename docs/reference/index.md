@@ -58,6 +58,13 @@ Error conditions, messages, hints, and exit codes.
 PEP 723 inline metadata for Python scripts.
 :::
 
+:::{grid-item-card} {octicon}`file-code` conda-script blocks
+:link: conda-script
+:link-type: doc
+
+Keys and entrypoint syntax for scripts in any language.
+:::
+
 :::{grid-item-card} {octicon}`lock` Script locks
 :link: script-locks
 :link-type: doc
