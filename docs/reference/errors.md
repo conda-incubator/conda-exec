@@ -121,9 +121,9 @@ Raised when a script with a `conda-script` block can't be run.
 conda exec: conda-script error: <detail>
 ```
 
-Common causes are a missing `--script` option, a block with a missing or
-unknown key, and an entrypoint with shell syntax that isn't supported, such as
-pipes. See [conda-script blocks](conda-script.md) for the format.
+Common causes are a missing `--script` option, a file without a block, a block
+with a missing or unknown key, and an entrypoint with shell syntax that isn't
+supported, such as pipes. See [conda-script blocks](conda-script.md) for the format.
 
 ### Script metadata parse error
 

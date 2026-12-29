@@ -36,8 +36,11 @@ class CondaScriptMetadata:
     entrypoint: str
 
 
-def read_block(path: Path) -> str | None:
-    """Return the TOML of a file's ``conda-script`` block, or None without one."""
+def read_block(path: Path, required: bool = False) -> str | None:
+    """Return the TOML of a file's ``conda-script`` block, or None without one.
+
+    If it's required, a file without any block is an error.
+    """
     if path.stat().st_size > MAX_SCRIPT_SIZE:
         return None
 
@@ -47,11 +50,17 @@ def read_block(path: Path) -> str | None:
         for number, line in enumerate(lines, start=1)
         if (match := OPENING_RE.fullmatch(line))
     ]
+    has_pep723_block = any(line.rstrip() == "# /// script" for line in lines)
     if not openings:
-        return None
+        if has_pep723_block or not required:
+            return None
+        hint = "add a conda-script block, only Python scripts can run without one"
+        if any(line.rstrip().endswith("/// conda-script") for line in lines):
+            hint = "the prefix can't have letters or digits, in Batch files use '::'"
+        raise CondaScriptError(f"there is no conda-script block in {path.name}", [hint])
     if len(openings) > 1:
         raise CondaScriptError("a file can only have one conda-script block")
-    if any(line.rstrip() == "# /// script" for line in lines):
+    if has_pep723_block:
         raise CondaScriptError("a file can't have a PEP 723 block as well")
 
     start, prefix = openings[0]

@@ -19,7 +19,7 @@ from rich.markup import escape
 
 from . import binaries, conda_script, entrypoint, run, script
 from .cache import CacheManager
-from .cli import tool_looks_like_script
+from .cli import SCRIPT_EXTENSIONS, tool_looks_like_script
 from .exceptions import (
     BinaryNotFoundError,
     CondaExecError,
@@ -132,7 +132,9 @@ def check_requires_python(prefix: Path, requires_python: str) -> None:
 def execute_conda_script(args: Namespace, script_path: Path) -> int | None:
     """Run a script from its ``conda-script`` block, or return None without one."""
     try:
-        block = conda_script.read_block(script_path)
+        # Files without an extension can be Python scripts.
+        is_python = script_path.suffix.lower() in {"", *SCRIPT_EXTENSIONS}
+        block = conda_script.read_block(script_path, args.script and not is_python)
         if block is None:
             return None
         if not args.script:
