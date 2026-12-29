@@ -128,7 +128,9 @@ these rules:
   dependencies are present.
 - If the script has no metadata block and no `--with`/`--channel`
   flags, conda-exec skips environment creation entirely and runs
-  the script with the current Python interpreter.
+  the script with the current Python interpreter. With `--script`, this
+  only applies to files that end in `.py` or `.pyw` or have no extension.
+  Other files without a block are an error.
 
 ## File size limit
 

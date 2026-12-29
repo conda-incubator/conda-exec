@@ -207,8 +207,10 @@ def test_conda_script_runs_batch_file(
             SCRIPT.replace("${CACHE}", "| cat"),
             "unsupported syntax",
         ),
+        (["--script", "main.c"], "int main;\n", "add a conda-script block"),
+        (["--script", "main.c"], "REM /// conda-script\n", "letters or digits"),
     ],
-    ids=["not-enabled", "lock", "entrypoint-syntax"],
+    ids=["not-enabled", "lock", "entrypoint-syntax", "no-block", "letters-in-prefix"],
 )
 def test_conda_script_fails_before_installing(
     parser: ArgumentParser,

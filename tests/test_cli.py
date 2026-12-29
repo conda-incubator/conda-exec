@@ -348,20 +348,32 @@ def test_parse_script_errors(
     assert message in capsys.readouterr().err
 
 
-def test_script_option_runs_python_script_without_extension(
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        ("hello", "print()"),
+        ("hello.py", "print()"),
+        ("hello.PY", "print()"),
+        ("hello.cgi", "# /// script\n# dependencies = []\n# ///\n"),
+    ],
+    ids=["no-extension", "py", "uppercase", "pep-723"],
+)
+def test_script_option_runs_python_scripts(
     parser: ArgumentParser,
     write_script: Callable[..., Path],
     monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    content: str,
 ):
-    path = write_script("print()", "hello")
+    path = write_script(content, name)
     monkeypatch.chdir(path.parent)
     scripts: list[str] = []
     monkeypatch.setattr(
         "conda_exec.execute.execute_script",
         lambda args, script_path: scripts.append(str(script_path)) or 0,
     )
-    assert execute_run(parser.parse_args(["--script", "hello"])) == 0
-    assert scripts == ["hello"]
+    assert execute_run(parser.parse_args(["--script", name])) == 0
+    assert scripts == [name]
 
 
 def test_parse_lock_requires_existing_script(
