@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
@@ -15,13 +16,13 @@ from conda_exec.execute import execute_run
 if TYPE_CHECKING:
     from argparse import ArgumentParser
     from collections.abc import Callable
-    from pathlib import Path
 
+PYTHON = Path(sys.executable).as_posix()
 HEADER = 'channels = ["conda-forge"]\nentrypoint = "run ${SCRIPT}"\n'
 SCRIPT = f"""\
 // /// conda-script
 // channels = ["conda-forge"]
-// entrypoint = "'{sys.executable}' -c 'import sys; print(sys.argv)' ${{CACHE}}"
+// entrypoint = "'{PYTHON}' -c 'import sys; print(sys.argv)' ${{CACHE}}"
 //
 // [dependencies]
 // zlib = "1.*"
@@ -92,10 +93,11 @@ def test_read_block_errors(
         ('python = "3.13.*"', "python=3.13"),
         ('pytorch = { version = ">=2.4", build = "*cuda*" }', "build=*cuda*"),
         ('gcc = { version = "*", when = "__unix" }', "gcc[when=__unix]"),
-        ('rich = {\n  version = ">=13",\n  extras = ["test"],\n}', "extras=['test']"),
+        ('gcc = {\n  version = "*",\n  when = "__win",\n}', "gcc[when=__win]"),
+        ('rich = { extras = ["test"] }', "extras=['test']"),
         ('six = { url = "https://example.com/six-1-0.conda" }', "six[url=https://"),
     ],
-    ids=["any", "version", "build", "when", "multi-line", "url"],
+    ids=["any", "version", "build", "when", "multi-line", "extras", "url"],
 )
 def test_parse_block_dependencies(dependency: str, spec: str):
     (result,) = parse_block(f"{HEADER}[dependencies]\n{dependency}\n").specs

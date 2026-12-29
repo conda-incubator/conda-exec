@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -12,6 +13,17 @@ from pathlib import Path
 
 from .binaries import bin_directories
 from .exceptions import CondaScriptError
+
+# Run the activation scripts of the active environment, then a command.
+ACTIVATE_SH = """\
+for script in "$CONDA_PREFIX"/etc/conda/activate.d/*.sh; do . "$script"; done
+"$@"
+"""
+ACTIVATE_BAT = """\
+@ECHO OFF
+FOR %%S IN ("%CONDA_PREFIX%\\etc\\conda\\activate.d\\*.bat") DO CALL "%%S"
+%*
+"""
 
 
 def build_activated_env(prefix: Path) -> dict[str, str]:
@@ -35,23 +47,28 @@ def build_activated_env(prefix: Path) -> dict[str, str]:
 
 def build_script_env(prefix: Path) -> dict[str, str]:
     """Like ``build_activated_env()``, but also run the ``activate.d`` scripts."""
-    if not (prefix / "etc" / "conda" / "activate.d").is_dir():
-        return build_activated_env(prefix)
+    from conda.common.compat import on_win
 
-    from conda.base.context import context
-    from conda.utils import wrap_subprocess_call
+    env = build_activated_env(prefix)
+    activate_d = prefix / "etc" / "conda" / "activate.d"
+    if not any(activate_d.glob("*.bat" if on_win else "*.sh")):
+        return env
 
     code = "import json,os,sys;json.dump(dict(os.environ),open(sys.argv[1],'w'))"
     with tempfile.TemporaryDirectory() as directory:
         env_file = Path(directory) / "env.json"
+        if on_win:
+            wrapper = Path(directory) / "activate.bat"
+            wrapper.write_text(ACTIVATE_BAT)
+            command = [str(wrapper)]
+        else:
+            # Some of these scripts need bash, so prefer it like conda does.
+            shell = shutil.which("bash") or "sh"
+            command = [shell, "-c", ACTIVATE_SH, shell]
         # -I, so that a json.py in the current directory isn't imported.
-        dump_env = [sys.executable, "-I", "-c", code, str(env_file)]
-        wrapper, command = wrap_subprocess_call(
-            context.root_prefix, str(prefix), False, False, dump_env
-        )
+        command += [sys.executable, "-I", "-c", code, str(env_file)]
         # The environment's scripts may print, which isn't the script's output.
-        subprocess.run(command, stdout=subprocess.DEVNULL)  # noqa: S603
-        Path(wrapper).unlink(missing_ok=True)
+        subprocess.run(command, env=env, stdout=subprocess.DEVNULL)  # noqa: S603
         if not env_file.is_file():
             raise CondaScriptError("the environment could not be activated")
         return json.loads(env_file.read_text())
