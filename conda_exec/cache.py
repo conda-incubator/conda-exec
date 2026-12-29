@@ -6,7 +6,9 @@ import hashlib
 import logging
 import re
 import secrets
+import sys
 import time
+from contextlib import redirect_stdout
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -109,7 +111,9 @@ class CacheManager:
         prefix = self.prefix_for(key + secrets.token_hex(4))
         prefix.mkdir(parents=True)
         try:
-            install(prefix)
+            # conda prints its progress to stdout, which is for the tool only.
+            with redirect_stdout(sys.stderr):
+                install(prefix)
             if not refresh and (prefixes := self.installed(key)):
                 # Another process installed the same environment in the meantime.
                 rm_rf(prefix)

@@ -34,6 +34,8 @@ def test_exec_end_to_end_binary_not_found(conda_cli: CondaCLIFixture):
 def test_exec_end_to_end_with_binary(conda_cli: CondaCLIFixture, tool: list[str]):
     out, err, code = conda_cli("exec", "-c", "conda-forge", *tool, "--", "--help")
     assert code == 0
+    # The tool writes to the real stdout, so this could only come from conda.
+    assert out == ""
 
 
 @pytest.mark.usefixtures("exec_home")

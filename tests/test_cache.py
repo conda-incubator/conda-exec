@@ -51,6 +51,16 @@ def test_get_or_create_uses_cache(
     assert prefix1 == prefix2
 
 
+def test_find_or_install_keeps_stdout_for_the_tool(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    CacheManager(envs_dir=tmp_path).find_or_install(
+        "ruff--abcdef01", lambda prefix: print("Solving environment")
+    )
+
+    assert capsys.readouterr() == ("", "Solving environment\n")
+
+
 def test_get_or_create_creates_on_miss(
     exec_home: Path,
     solver_calls: list[dict],
