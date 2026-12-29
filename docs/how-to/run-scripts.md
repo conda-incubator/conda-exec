@@ -76,6 +76,27 @@ Both conda and PyPI requirements are included in one environment solve.
 `conda-pypi` exposes PyPI packages through a conda channel so the solver can
 handle the combined dependency set.
 
+## Use another language from Python
+
+List the packages of the other language next to the Python ones. This script
+calls R with [rpy2](https://rpy2.github.io):
+
+```python
+# /// script
+# requires-python = ">=3.12"
+# [tool.conda]
+# channels = ["conda-forge"]
+# dependencies = ["r-base>=4.3", "rpy2"]
+# ///
+import rpy2.robjects as ro
+
+print(ro.r("mean(mtcars$mpg)")[0])
+```
+
+```bash
+conda exec script.py
+```
+
 ## Pin the Python version
 
 Use `requires-python` to constrain which Python version is installed:

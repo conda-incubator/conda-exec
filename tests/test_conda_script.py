@@ -177,6 +177,26 @@ def test_conda_script_runs_entrypoint(
     assert outputs[0] == outputs[2] != outputs[1]
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="needs cmd.exe")
+@pytest.mark.usefixtures("exec_home", "solver_calls")
+def test_conda_script_runs_batch_file(
+    parser: ArgumentParser,
+    write_script: Callable[..., Path],
+    capfd: pytest.CaptureFixture,
+):
+    script = write_script(
+        "@echo off\n"
+        ":: /// conda-script\n"
+        ':: channels = ["conda-forge"]\n'
+        ':: entrypoint = "${SCRIPT}"\n'
+        ":: /// end-conda-script\n"
+        "echo Hello %1\n",
+        "hello world.bat",
+    )
+    assert execute_run(parser.parse_args(["--script", str(script), "x y"])) == 0
+    assert 'Hello "x y"' in capfd.readouterr().out
+
+
 @pytest.mark.parametrize(
     ("argv", "content", "message"),
     [
