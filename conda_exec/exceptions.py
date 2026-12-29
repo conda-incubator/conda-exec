@@ -89,6 +89,15 @@ class PythonVersionError(CondaExecError):
         super().__init__(self.error_message)
 
 
+class CondaScriptError(CondaExecError):
+    """Raised when a script with a conda-script block can't be run."""
+
+    def __init__(self, detail: str, hints: list[str] | None = None) -> None:
+        self.error_message = f"conda-script error: {detail}"
+        self.hints = hints or []
+        super().__init__(self.error_message)
+
+
 class ScriptLockError(CondaExecError):
     """Raised when script lockfile handling fails."""
 

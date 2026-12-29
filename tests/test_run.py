@@ -15,12 +15,14 @@ from conda.common.compat import on_win
 if TYPE_CHECKING:
     from pytest_subprocess import FakeProcess
 
-from conda_exec.run import build_activated_env, run_in_prefix
+from conda_exec.binaries import bin_directories
+from conda_exec.exceptions import CondaScriptError
+from conda_exec.run import build_activated_env, build_script_env, run_in_prefix
 
 
 @pytest.fixture
 def patch_bin_dir(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr("conda_exec.binaries.BIN_DIRECTORY", "bin")
+    monkeypatch.setattr("conda.activate.on_win", False)
     monkeypatch.setattr("conda_exec.binaries.on_win", False)
 
 
@@ -46,18 +48,16 @@ def test_run_in_prefix_prepends_windows_paths(
     fp: FakeProcess,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    monkeypatch.setattr("conda_exec.binaries.BIN_DIRECTORY", "Scripts")
+    monkeypatch.setattr("conda.activate.on_win", True)
     monkeypatch.setattr("conda_exec.binaries.on_win", True)
     recorder = fp.register([str(binary)], returncode=0)
 
     run_in_prefix(prefix, binary, [])
 
     path = recorder.first_call.kwargs["env"]["PATH"].split(os.pathsep)
-    assert path[:3] == [
-        str(prefix / "Scripts"),
-        str(prefix / "Library" / "bin"),
-        str(prefix),
-    ]
+    directories = [str(directory) for directory in bin_directories(prefix)]
+    assert path[: len(directories)] == directories
+    assert str(prefix / "Library" / "bin") in directories
 
 
 @pytest.mark.usefixtures("patch_bin_dir")
@@ -196,3 +196,41 @@ def test_build_activated_env_with_conda_activator(
     assert env["CONDA_PREFIX"] == str(prefix)
     assert env["CONDA_SHLVL"] == "1"
     assert all(isinstance(value, str) for value in env.values())
+
+
+@pytest.fixture
+def activate_script(prefix: Path) -> Path:
+    """An activation script of a package in the environment."""
+    (prefix / "conda-meta").mkdir(exist_ok=True)
+    (prefix / "conda-meta" / "history").touch()
+    directory = prefix / "etc" / "conda" / "activate.d"
+    directory.mkdir(parents=True)
+    return directory / ("compiler.bat" if on_win else "compiler.sh")
+
+
+def test_build_script_env_runs_activation_scripts(
+    prefix: Path,
+    activate_script: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture,
+):
+    # Files next to the user's script must not replace Python's modules.
+    (tmp_path / "json.py").write_text("raise SystemExit(1)")
+    monkeypatch.chdir(tmp_path)
+    set_variable = "set CC=my cc" if on_win else "export CC='my cc'"
+    activate_script.write_text(f"echo activating\n{set_variable}\n")
+
+    env = build_script_env(prefix)
+
+    assert env["CC"] == "my cc"
+    assert os.path.samefile(env["CONDA_PREFIX"], prefix)
+    assert capfd.readouterr().out == ""
+
+
+def test_build_script_env_reports_failed_activation(
+    prefix: Path, activate_script: Path
+):
+    activate_script.write_text("exit 1\n")
+    with pytest.raises(CondaScriptError):
+        build_script_env(prefix)

@@ -2,27 +2,19 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import os
+from pathlib import Path
 
+from conda.activate import PosixActivator
 from conda.common.compat import on_win
-from conda.common.path import BIN_DIRECTORY
 
 WIN_EXTENSIONS = (".exe", ".bat", ".cmd")
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
 
 def bin_directories(prefix: Path) -> list[Path]:
-    """Return the directories of a conda prefix that hold executables.
-
-    That is ``bin/`` on Unix, and ``Scripts/``, ``Library/bin/`` and the prefix
-    itself on Windows.
-    """
-    directories = [prefix / BIN_DIRECTORY]
-    if on_win:
-        directories += [prefix / "Library" / "bin", prefix]
-    return directories
+    """Return the directories of a conda prefix that conda adds to ``PATH``."""
+    # conda has no public function for this, and build_activate() has side effects.
+    return [Path(d) for d in PosixActivator()._get_path_dirs(str(prefix))]
 
 
 def find_binary(prefix: Path, name: str) -> Path | None:
@@ -43,6 +35,24 @@ def find_binary(prefix: Path, name: str) -> Path | None:
             if candidate.is_file() and is_within_prefix(candidate, resolved_prefix):
                 return candidate
 
+    return None
+
+
+def find_program(name: str, path: str) -> str | None:
+    """Find a program in the directories of a ``PATH`` value.
+
+    On Windows, ``shutil.which()`` prefers the current directory, and doesn't
+    add extensions to a name with a directory before Python 3.12.
+    """
+    directories = (
+        [""] if os.path.dirname(name) else filter(None, path.split(os.pathsep))
+    )
+    extensions = (*WIN_EXTENSIONS, "") if on_win else ("",)
+    for directory in directories:
+        for ext in extensions:
+            candidate = os.path.join(directory, f"{name}{ext}")
+            if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+                return candidate
     return None
 
 

@@ -9,13 +9,13 @@ metadata.
 ::::{tab-set}
 :::{tab-item} Conda-only scripts
 
-- conda 25.1 or later
+- conda 26.10 or later
 - conda-exec installed (`conda install -c conda-forge conda-exec`)
 
 :::
 :::{tab-item} PyPI or mixed scripts
 
-- conda 25.1 or later
+- conda 26.10 or later
 - conda-exec installed (`conda install -c conda-forge conda-exec`)
 - conda-pypi installed (`conda install -c conda-forge conda-pypi`)
 

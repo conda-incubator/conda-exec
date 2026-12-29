@@ -10,6 +10,9 @@ parsing.
 
 The examples below show complete metadata blocks you can copy into a script.
 
+For R, C and other languages, see
+[Run scripts in other languages](run-other-languages.md).
+
 ## Conda-only dependencies
 
 Use TOML syntax and the `[tool.conda]` table to declare conda packages:

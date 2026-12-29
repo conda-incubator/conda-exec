@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import timedelta, timezone
+from datetime import UTC, timedelta
 from typing import TYPE_CHECKING
 
 import pytest
@@ -52,7 +52,7 @@ def test_format_age_none():
 
 
 FROZEN_NOW: datetime = __import__("datetime").datetime(
-    2025, 6, 15, 12, 0, 0, tzinfo=timezone.utc
+    2025, 6, 15, 12, 0, 0, tzinfo=UTC
 )
 
 

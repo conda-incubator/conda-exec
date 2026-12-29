@@ -41,17 +41,17 @@ class ToolAction(Action):
         if values is not None and not isinstance(values, str):
             parser.error("TOOL must be a single argument")
 
-        if values is not None and namespace.embed and not namespace.lock:
-            parser.error("--embed requires --lock")
-        if (
-            values is not None
-            and namespace.specs
-            and tool_looks_like_script(values)
-            and Path(values).is_file()
-        ):
-            parser.error("--spec doesn't work with script files, use --with")
-        if values is not None and namespace.lock:
-            if not tool_looks_like_script(values) or not Path(values).is_file():
+        if values is not None:
+            if namespace.embed and not namespace.lock:
+                parser.error("--embed requires --lock")
+            is_script = (namespace.script or tool_looks_like_script(values)) and Path(
+                values
+            ).is_file()
+            if namespace.script and not is_script:
+                parser.error(f"script file not found: {values}")
+            if namespace.specs and is_script:
+                parser.error("--spec doesn't work with script files, use --with")
+            if namespace.lock and not is_script:
                 parser.error("--lock is only supported for existing script files")
         setattr(namespace, self.dest, values)
 
@@ -143,6 +143,12 @@ def configure_parser(parser: ArgumentParser) -> None:
         action="store_true",
         default=False,
         help="Force re-creation of the cached environment.",
+    )
+    parser.add_argument(
+        "--script",
+        action="store_true",
+        default=False,
+        help="Treat TOOL as a script file. Experimental conda-script blocks need it.",
     )
     parser.add_argument(
         "--lock",

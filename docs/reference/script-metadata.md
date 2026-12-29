@@ -5,6 +5,8 @@ script metadata for declaring dependencies directly inside a Python script.
 When you run `conda exec script.py`, conda-exec parses any metadata block
 in the file and creates a cached environment with the declared dependencies.
 
+For scripts in other languages, see [conda-script blocks](conda-script.md).
+
 ## Block syntax
 
 Metadata is embedded in a comment block delimited by `# /// script` and

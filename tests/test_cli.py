@@ -327,6 +327,43 @@ def test_execute_run_missing_tool(
     assert "missing TOOL argument" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ([], "script file not found"),
+        (["--spec", "jq"], "--spec doesn't work with script files"),
+    ],
+    ids=["missing", "spec"],
+)
+def test_parse_script_errors(
+    parser: ArgumentParser,
+    write_script: Callable[..., Path],
+    capsys: pytest.CaptureFixture,
+    options: list[str],
+    message: str,
+):
+    tool = str(write_script("", "hello")) if options else "missing"
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--script", *options, tool])
+    assert message in capsys.readouterr().err
+
+
+def test_script_option_runs_python_script_without_extension(
+    parser: ArgumentParser,
+    write_script: Callable[..., Path],
+    monkeypatch: pytest.MonkeyPatch,
+):
+    path = write_script("print()", "hello")
+    monkeypatch.chdir(path.parent)
+    scripts: list[str] = []
+    monkeypatch.setattr(
+        "conda_exec.execute.execute_script",
+        lambda args, script_path: scripts.append(str(script_path)) or 0,
+    )
+    assert execute_run(parser.parse_args(["--script", "hello"])) == 0
+    assert scripts == ["hello"]
+
+
 def test_parse_lock_requires_existing_script(
     parser: ArgumentParser,
     capsys: pytest.CaptureFixture,

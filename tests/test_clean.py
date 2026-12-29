@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -181,7 +181,7 @@ def test_execute_clean_skips_entry_without_last_modified(
     capsys: pytest.CaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     entry = CacheEntry(
         key="ruff--abcd1234",
         tool="ruff",

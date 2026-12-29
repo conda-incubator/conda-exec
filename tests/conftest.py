@@ -5,7 +5,7 @@ from __future__ import annotations
 import stat
 import tempfile
 from argparse import ArgumentParser
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -155,7 +155,7 @@ def cache_entry() -> Callable[..., CacheEntry]:
         package_count: int = 3,
         age_days: int = 0,
     ) -> CacheEntry:
-        now = datetime.now(tz=timezone.utc)
+        now = datetime.now(tz=UTC)
         return CacheEntry(
             key=key,
             tool=tool,

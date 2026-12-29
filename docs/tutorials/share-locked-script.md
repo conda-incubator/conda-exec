@@ -8,7 +8,7 @@ cache cleanup, on another machine, or in CI.
 
 ## Prerequisites
 
-- conda 25.1 or later
+- conda 26.10 or later
 - conda-exec installed
 - conda-lockfiles installed for the default `rattler-lock-v6` lock format
 

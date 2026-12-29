@@ -8,7 +8,7 @@ import re
 import secrets
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from conda.base.context import context
@@ -200,7 +200,7 @@ class CacheManager:
     ) -> list[CacheEntry]:
         """Return cached environments matching cleanup criteria."""
         to_remove = []
-        now = datetime.now(tz=timezone.utc)
+        now = datetime.now(tz=UTC)
 
         for entry in entries:
             if tool and entry.tool != tool:

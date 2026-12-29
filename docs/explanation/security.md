@@ -42,8 +42,8 @@ sidecar or embedded lock data from repositories and directories you trust.
 ## Binary discovery and symlink safety
 
 When you run `conda exec ruff`, conda-exec looks for a binary named `ruff`
-in the cached environment's `bin/` directory (`Scripts/`,
-`Library/bin/` and then the environment root on Windows).
+in the cached environment's `bin/` directory. On Windows, it looks in the
+directories that conda adds to PATH, such as `Scripts/` and `Library/bin/`.
 The critical question is whether that binary resolves inside the
 environment.
 
@@ -78,7 +78,15 @@ On Unix and for native Windows executables (`.exe`), this is not a shell invocat
 
 On Windows, `.bat` and `.cmd` launchers are batch scripts. Python may route those through `cmd.exe` even when `shell=False`, so their argument handling follows Windows batch-file rules. conda-exec prefers `.exe` over `.bat` and `.cmd` when multiple launchers exist, but users should treat batch-backed tools as having a weaker shell-injection boundary than native executables.
 
-The only modification to the subprocess environment is PATH manipulation. In the default mode, the prefix's `bin/` directory (`Scripts/`, `Library/bin/` and the prefix itself on Windows) is prepended to PATH so the tool can find its own dependencies. With `--activate`, conda's activator is used to build environment variables such as `CONDA_PREFIX`.
+The only modification to the subprocess environment is PATH manipulation. In the default mode, the prefix's `bin/` directory (on Windows, directories such as `Scripts/` and `Library/bin/`) is prepended to PATH so the tool can find its own dependencies. With `--activate`, conda's activator is used to build environment variables such as `CONDA_PREFIX`.
+
+## Scripts in other languages
+
+The `entrypoint` of a [conda-script block](../reference/conda-script.md) can name any command, so running such a script requires the same trust as running any other program. The block is only used with `--script`.
+
+conda-exec parses the entrypoint and starts its commands without a shell. The path of the script is always a single argument, and syntax such as `;`, `|` and backticks is an error. Programs are looked up on `PATH`. Windows would also search the current directory first, which conda-exec avoids, so that a `gcc.exe` next to a script isn't used by accident.
+
+These environments are fully activated, which runs the `activate.d` scripts of the installed packages. This is code from the same packages that the script uses, so it adds no new source of code to trust.
 
 ## Cache key validation
 
@@ -118,7 +126,7 @@ env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
 
 Activation mode, triggered by the `--activate` flag, uses conda's activation logic to compute environment variables like `CONDA_PREFIX` and `CONDA_DEFAULT_ENV`. conda-exec does not invoke a shell activation script for the parent process.
 
-If a package requires `activate.d/` shell scripts, use a named conda environment with `conda run` or an explicitly activated shell instead. conda-exec's activation mode is intended for tools that need activation environment variables, not tools that depend on shell-script side effects.
+If a package requires `activate.d/` shell scripts, use a named conda environment with `conda run` or an explicitly activated shell instead. conda-exec's activation mode is intended for tools that need activation environment variables, not tools that depend on shell-script side effects. The only exception is [scripts in other languages](conda-script.md), which always run in a fully activated environment.
 
 The default PATH-only mode keeps the subprocess environment small. Most CLI tools (linters, formatters, compilers) do not need activation and work correctly with just PATH. By making activation opt-in, conda-exec reduces the amount of environment rewriting done by default. Users who need activation variables (for tools that depend on `CONDA_PREFIX` or package-specific environment variables) can explicitly request them.
 

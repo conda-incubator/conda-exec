@@ -11,6 +11,7 @@ from .exceptions import ScriptMetadataError
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    from typing import Any
 
 MAX_SCRIPT_SIZE = 10 * 1024 * 1024
 
@@ -26,14 +27,6 @@ class ScriptMetadata:
     pypi_dependencies: tuple[str, ...] = ()
     conda_dependencies: tuple[str, ...] = ()
     conda_channels: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True)
-class ScriptBlocks:
-    """Extracted script-adjacent metadata blocks."""
-
-    script: str | None = None
-    lock: str | None = None
 
 
 def parse_script_metadata(path_or_text: str) -> ScriptMetadata | None:
@@ -63,18 +56,22 @@ def parse_script_metadata(path_or_text: str) -> ScriptMetadata | None:
     return parse_script_metadata_block(toml_str)
 
 
-def parse_script_metadata_block(toml_str: str) -> ScriptMetadata:
-    """Parse PEP 723 TOML metadata content into structured metadata."""
-    if sys.version_info >= (3, 11):
+def load_toml(toml_str: str) -> dict[str, Any]:
+    """Parse TOML 1.1, which the standard library supports since Python 3.15."""
+    if sys.version_info >= (3, 15):
         import tomllib
     else:
         import tomli as tomllib
 
     try:
-        data = tomllib.loads(toml_str)
+        return tomllib.loads(toml_str)
     except Exception as exc:
         raise ScriptMetadataError(f"failed to parse TOML: {exc}") from exc
 
+
+def parse_script_metadata_block(toml_str: str) -> ScriptMetadata:
+    """Parse PEP 723 TOML metadata content into structured metadata."""
+    data = load_toml(toml_str)
     requires_python = data.get("requires-python")
     pypi_deps = data.get("dependencies", [])
 
@@ -109,27 +106,6 @@ def parse_script_metadata_block(toml_str: str) -> ScriptMetadata:
         pypi_dependencies=tuple(pypi_deps),
         conda_dependencies=tuple(conda_deps),
         conda_channels=tuple(conda_channels),
-    )
-
-
-def read_script_blocks(path: str, *, lock_block_type: str) -> ScriptBlocks:
-    """Read script metadata and lock blocks from a script file in one pass."""
-    from pathlib import Path
-
-    script_path = Path(path)
-    if script_path.stat().st_size > MAX_SCRIPT_SIZE:
-        return ScriptBlocks()
-
-    with script_path.open(encoding="utf-8") as source_file:
-        blocks = extract_script_blocks(
-            source_file,
-            block_types=("script", lock_block_type),
-            strict_block_types=("script",),
-        )
-
-    return ScriptBlocks(
-        script=blocks.get("script"),
-        lock=blocks.get(lock_block_type),
     )
 
 

@@ -315,3 +315,32 @@ def test_script_clean_removes_env(
 
     remaining = list(envs_dir.iterdir()) if envs_dir.exists() else []
     assert len(remaining) == 0
+
+
+@pytest.mark.usefixtures("exec_home")
+def test_conda_script_runs_activated(
+    conda_cli: CondaCLIFixture,
+    write_script: Callable[..., Path],
+    tmp_path: Path,
+):
+    out_file = tmp_path / "out.txt"
+    script = write_script(
+        textwrap.dedent("""\
+            # /// conda-script
+            # channels = ["conda-forge"]
+            # entrypoint = "python ${SCRIPT} ${CACHE}"
+            #
+            # [dependencies]
+            # python = "*"
+            # /// end-conda-script
+            import os, sys
+            from pathlib import Path
+            assert Path(sys.argv[1]).is_dir()
+            assert Path(os.environ["CONDA_PREFIX"]) in Path(sys.argv[1]).parents
+            Path(sys.argv[2]).write_text("ok")
+        """),
+        "main.txt",
+    )
+    _, err, code = conda_cli("exec", "--script", str(script), str(out_file))
+    assert code == 0, err
+    assert out_file.read_text() == "ok"

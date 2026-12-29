@@ -17,6 +17,9 @@ one `pixi run demos` task for batch recording.
 | `script-lock` | How-to | Generate a sidecar script lock, clean the cache, and run from lock data. |
 | `cache-management` | How-to / reference | Inspect table and JSON cache listings, preview cleanup, then clean. |
 | `pypi-script` | How-to | Run a PEP 723 script that mixes PyPI dependencies and conda dependencies. |
+| `run-r-script` | Tutorial | Run an R script with a `conda-script` block and `--script`. |
+| `compile-c-script` | How-to | Compile and run a C file with a `conda-script` block. |
+| `command-name` | How-to | Run commands that aren't named like their package with `--spec`. |
 
 Together these cover the core conda-exec user experience:
 

@@ -1,8 +1,8 @@
 # conda-exec
 
 Ephemeral package execution for conda. Run commands from conda packages
-without installing them permanently, or run Python scripts with inline
-dependency metadata.
+without installing them permanently, or run scripts that list their own
+dependencies.
 
 ```bash
 conda exec ruff check .
@@ -42,9 +42,11 @@ conda exec ruff check .                            # run a tool
 ce ruff check .                                    # standalone alias
 conda exec "ruff>=0.4" check .                     # pin a version
 conda exec --with pytest ruff check .              # add extra packages
+conda exec --spec ripgrep rg TODO                  # run a command with another name
 conda exec -c bioconda samtools view file.bam      # use a different channel
 conda exec script.py                               # run a script with inline deps
 conda exec --lock script.py                        # record a repeatable script env
+conda exec --script hello.R                        # run a script in another language
 ```
 
 ---
@@ -125,6 +127,7 @@ quickstart
 
 First run <tutorials/first-run>
 Run a script <tutorials/run-script>
+Run an R script <tutorials/run-r-script>
 Share a locked script <tutorials/share-locked-script>
 ```
 
@@ -133,6 +136,7 @@ Share a locked script <tutorials/share-locked-script>
 :caption: How-to guides
 
 Run scripts <how-to/run-scripts>
+Run scripts in other languages <how-to/run-other-languages>
 Run tools <how-to/run-tools>
 Use PyPI dependencies <how-to/use-pypi-dependencies>
 Lock scripts <how-to/lock-scripts>
@@ -157,6 +161,7 @@ Environment variables <reference/environment-variables>
 Cache list JSON <reference/list-json>
 Error messages <reference/errors>
 Script metadata <reference/script-metadata>
+conda-script blocks <reference/conda-script>
 Script locks <reference/script-locks>
 ```
 
@@ -169,6 +174,7 @@ Ecosystem fit <explanation/ecosystem-fit>
 Dependency resolution <explanation/dependency-resolution>
 Caching <explanation/caching>
 Script locks <explanation/script-locks>
+Scripts in any language <explanation/conda-script>
 Security <explanation/security>
 Prior art <explanation/prior-art>
 ```

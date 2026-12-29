@@ -2,7 +2,7 @@
 
 ## conda exec
 
-Run a command from a conda package or a Python script without installing
+Run a command from a conda package or a script without installing
 dependencies permanently.
 
 ### Synopsis
@@ -13,6 +13,7 @@ dependencies permanently.
 ```text
 conda exec [OPTIONS] TOOL [TOOL_ARGS...]
 conda exec [OPTIONS] SCRIPT.py [SCRIPT_ARGS...]
+conda exec [OPTIONS] --script SCRIPT [SCRIPT_ARGS...]
 conda exec --list [--json]
 conda exec --clean [OPTIONS] [TOOL]
 ```
@@ -23,6 +24,7 @@ conda exec --clean [OPTIONS] [TOOL]
 ```text
 ce [OPTIONS] TOOL [TOOL_ARGS...]
 ce [OPTIONS] SCRIPT.py [SCRIPT_ARGS...]
+ce [OPTIONS] --script SCRIPT [SCRIPT_ARGS...]
 ce --list [--json]
 ce --clean [OPTIONS] [TOOL]
 ```
@@ -47,6 +49,9 @@ ce --clean [OPTIONS] [TOOL]
 `--refresh`
 : Force re-creation of the cached environment.
 
+`--script`
+: Treat `TOOL` as a script file, whatever its name is. Scripts with a [`conda-script` block](conda-script.md) need this option. Support for them is experimental.
+
 `--lock`
 : Generate lock data for a script environment. Script-only.
 
@@ -70,7 +75,7 @@ ce --clean [OPTIONS] [TOOL]
 ### Arguments
 
 `TOOL`
-: Package to run, as a name or full match spec (e.g. `ruff` or `ruff>=0.4`). The binary name is extracted from the match spec automatically. With `--spec`, this is only the command to run. If the argument is a path to an existing file, conda-exec runs it as a Python script instead (see [Script mode](#script-mode) below).
+: Package to run, as a name or full match spec (e.g. `ruff` or `ruff>=0.4`). The binary name is extracted from the match spec automatically. With `--spec`, this is only the command to run. If the argument is a path to an existing file, conda-exec runs it as a Python script instead (see [Script mode](#script-mode) below). With `--script`, the argument is always a script file.
 
   See [Package specs](package-specs.md) for accepted match spec forms,
   quoting rules, channel behavior, and cache identity.
@@ -99,6 +104,9 @@ conda exec "ruff>=0.4,<0.5" check .
 # Extra packages
 conda exec --with pytest ruff check .
 
+# Command with another name than its package
+conda exec --spec ripgrep rg TODO src/
+
 # Custom channel
 conda exec -c bioconda samtools view file.bam
 
@@ -120,6 +128,9 @@ When the `TOOL` argument is a path to an existing file, conda-exec runs
 it as a Python script. If the script contains a
 [PEP 723](https://peps.python.org/pep-0723/) metadata block, conda-exec
 parses the declared dependencies and creates a cached environment for them.
+
+Scripts in other languages have a [`conda-script` block](conda-script.md) and
+need the `--script` option.
 
 ### Metadata format
 
@@ -179,6 +190,9 @@ conda exec --lock --embed script.py
 
 # Generate lock data for multiple platforms
 conda exec --lock --platform linux-64 --platform osx-arm64 script.py
+
+# Run a script in another language
+conda exec --script hello.R
 
 # Script without metadata (runs with current Python)
 conda exec hello.py

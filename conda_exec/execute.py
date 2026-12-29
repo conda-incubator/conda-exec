@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import os
 import sys
 import time
 from pathlib import Path
@@ -15,12 +17,13 @@ from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from rich.console import Console
 from rich.markup import escape
 
-from . import binaries, run, script
+from . import binaries, conda_script, entrypoint, run, script
 from .cache import CacheManager
 from .cli import tool_looks_like_script
 from .exceptions import (
     BinaryNotFoundError,
     CondaExecError,
+    CondaScriptError,
     InvalidToolMatchSpecError,
     PyPIDependencyError,
     PythonVersionError,
@@ -70,8 +73,14 @@ def execute_run(args: Namespace) -> int:
         return 2
 
     script_path = Path(tool)
-    if tool_looks_like_script(tool) and script_path.is_file():
-        return execute_script(args, script_path)
+    looks_like_script = args.script or tool_looks_like_script(tool)
+    # The suffix is only for a hint to use --script with files such as "hello.R".
+    if (looks_like_script or script_path.suffix) and script_path.is_file():
+        conda_script_rc = execute_conda_script(args, script_path)
+        if conda_script_rc is not None:
+            return conda_script_rc
+        if looks_like_script:
+            return execute_script(args, script_path)
 
     try:
         specs = (args.specs or [tool]) + (args.with_specs or [])
@@ -120,6 +129,53 @@ def check_requires_python(prefix: Path, requires_python: str) -> None:
         raise PythonVersionError(requires_python, python_rec.version)
 
 
+def execute_conda_script(args: Namespace, script_path: Path) -> int | None:
+    """Run a script from its ``conda-script`` block, or return None without one."""
+    try:
+        block = conda_script.read_block(script_path)
+        if block is None:
+            return None
+        if not args.script:
+            raise CondaScriptError(
+                "support for conda-script is experimental",
+                ["add --script to run this script"],
+            )
+        if args.lock:
+            raise CondaScriptError("--lock doesn't work with conda-script")
+
+        metadata = conda_script.parse_block(block)
+        variables = {"SCRIPT": str(script_path.resolve()), "CACHE": ""}
+        # Report syntax errors before installing anything.
+        entrypoint.parse(metadata.entrypoint, variables)
+
+        channels = metadata.channels + (args.channel or [])
+        specs = metadata.specs + (args.with_specs or [])
+        cache = CacheManager()
+        key = cache.cache_key("script", specs, channels)
+
+        start_time = time.monotonic()
+        prefix, created = cache.get_or_create(key, specs, channels, args.refresh)
+
+        if created:
+            print_created_message("script", start_time)
+
+        # Scripts can share an environment, so each one gets its own folder in it.
+        script_id = hashlib.sha256(os.fsencode(variables["SCRIPT"])).hexdigest()[:16]
+        cache_dir = prefix / "conda-exec" / script_id / "cache"
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        variables["CACHE"] = str(cache_dir)
+
+        return entrypoint.run(
+            entrypoint.parse(metadata.entrypoint, variables),
+            strip_tool_separator(args),
+            run.build_script_env(prefix),
+        )
+
+    except CondaExecError as exc:
+        print_exec_error(exc)
+        return 1
+
+
 def execute_script(args: Namespace, script_path: Path) -> int:
     """Execute a Python script with PEP 723 inline metadata."""
     tool_args = strip_tool_separator(args)
@@ -127,13 +183,17 @@ def execute_script(args: Namespace, script_path: Path) -> int:
     try:
         from .lockfile import LOCK_BLOCK_TYPE, ScriptLockManager
 
-        blocks = script.read_script_blocks(
-            str(script_path),
-            lock_block_type=LOCK_BLOCK_TYPE,
-        )
+        blocks: dict[str, str] = {}
+        if script_path.stat().st_size <= script.MAX_SCRIPT_SIZE:
+            with script_path.open(encoding="utf-8") as source_file:
+                blocks = script.extract_script_blocks(
+                    source_file,
+                    block_types=("script", LOCK_BLOCK_TYPE),
+                    strict_block_types=("script",),
+                )
         metadata = (
-            script.parse_script_metadata_block(blocks.script)
-            if blocks.script is not None
+            script.parse_script_metadata_block(blocks["script"])
+            if "script" in blocks
             else None
         )
 
@@ -152,7 +212,7 @@ def execute_script(args: Namespace, script_path: Path) -> int:
             metadata,
             cache,
             locks,
-            embedded_lock_content=blocks.lock,
+            embedded_lock_content=blocks.get(LOCK_BLOCK_TYPE),
             input_digest=input_digest,
             cli_channels=cli_channels,
         )
@@ -165,7 +225,9 @@ def execute_script(args: Namespace, script_path: Path) -> int:
                     "cannot generate lock data for a script without metadata",
                     hints=["add a PEP 723 '# /// script' block or pass --with"],
                 )
-            return run_script_directly(script_path, tool_args)
+            return run.run_command(
+                [sys.executable, str(script_path.resolve()), *tool_args]
+            )
 
         if has_pypi_deps:
             from .pypi import is_available
@@ -226,20 +288,7 @@ def execute_script(args: Namespace, script_path: Path) -> int:
         if metadata and metadata.requires_python:
             check_requires_python(prefix, metadata.requires_python)
 
-        python = binaries.find_python(prefix)
-        if python is None:
-            print(
-                "conda exec: python not found in script environment",
-                file=sys.stderr,
-            )
-            return 1
-
-        return run.run_in_prefix(
-            prefix,
-            python,
-            [str(script_path.resolve()), *tool_args],
-            activate=args.activate,
-        )
+        return run_python_script(prefix, script_path, tool_args, args.activate)
 
     except CondaExecError as exc:
         print_exec_error(exc)
@@ -279,7 +328,7 @@ def run_existing_lock(
             print_created_message("locked script", start_time)
         if metadata and metadata.requires_python:
             check_requires_python(prefix, metadata.requires_python)
-        return run_locked_script(
+        return run_python_script(
             prefix,
             script_path,
             strip_tool_separator(args),
@@ -295,13 +344,13 @@ def run_existing_lock(
         return None
 
 
-def run_locked_script(
+def run_python_script(
     prefix: Path,
     script_path: Path,
     args: list[str],
     activate: bool,
 ) -> int:
-    """Run a script from an environment created from lock data."""
+    """Run a script with the Python of its environment."""
     python = binaries.find_python(prefix)
     if python is None:
         print(
@@ -316,8 +365,3 @@ def run_locked_script(
         [str(script_path.resolve()), *args],
         activate=activate,
     )
-
-
-def run_script_directly(script_path: Path, args: list[str]) -> int:
-    """Run a script with the current Python when no deps are declared."""
-    return run.run_command([sys.executable, str(script_path.resolve()), *args])
