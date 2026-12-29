@@ -43,6 +43,13 @@ class ToolAction(Action):
 
         if values is not None and namespace.embed and not namespace.lock:
             parser.error("--embed requires --lock")
+        if (
+            values is not None
+            and namespace.specs
+            and tool_looks_like_script(values)
+            and Path(values).is_file()
+        ):
+            parser.error("--spec doesn't work with script files, use --with")
         if values is not None and namespace.lock:
             if not tool_looks_like_script(values) or not Path(values).is_file():
                 parser.error("--lock is only supported for existing script files")
@@ -110,6 +117,18 @@ def configure_parser(parser: ArgumentParser) -> None:
         ),
     )
     setattr(with_action, "completion_type", COMPLETION_TYPE_PACKAGE_SPEC)
+    spec_action = parser.add_argument(
+        "--spec",
+        action="append",
+        default=None,
+        dest="specs",
+        metavar="MATCHSPEC",
+        help=(
+            "Package to install when TOOL is a command with another name "
+            "(repeatable, full match spec). Example: --spec ripgrep rg"
+        ),
+    )
+    setattr(spec_action, "completion_type", COMPLETION_TYPE_PACKAGE_SPEC)
     parser.add_argument(
         "--activate",
         action="store_true",

@@ -72,24 +72,11 @@ conda exec: binary 'foo' not found in cached environment
 ```
 
 The package was installed, but it does not provide a binary matching the
-package name. This happens when the package name differs from the
-executable name.
-
-Inspect what the package actually provides:
+package name. If its command has another name, pass the package with `--spec`:
 
 ```bash
-conda exec --list
+conda exec --spec foo bar
 ```
-
-Check the package contents to find the correct binary name:
-
-```bash
-conda search --info foo
-```
-
-conda-exec does not currently support installing package `foo` while
-running executable `bar` in tool mode. Use a script or a named environment
-for that package layout.
 
 ## "conda-pypi required" error
 

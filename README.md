@@ -57,6 +57,9 @@ conda exec "ruff>=0.4,<0.5" check .
 conda exec --with pytest ruff check .
 conda exec --with "python=3.12" jupyter lab
 
+# Run a command that isn't named after its package
+conda exec --spec ripgrep rg TODO src/
+
 # Use a specific channel
 conda exec -c bioconda samtools view file.bam
 

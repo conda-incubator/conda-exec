@@ -74,13 +74,14 @@ def execute_run(args: Namespace) -> int:
         return execute_script(args, script_path)
 
     try:
+        specs = (args.specs or [tool]) + (args.with_specs or [])
         try:
-            name = MatchSpec(tool).name
+            name = MatchSpec(specs[0]).name
         except InvalidMatchSpec as exc:
-            raise InvalidToolMatchSpecError(tool, str(exc)) from exc
+            raise InvalidToolMatchSpecError(specs[0], str(exc)) from exc
 
+        command = tool if args.specs else name
         channels = list(context.channels)
-        specs = [tool] + (args.with_specs or [])
         tool_args = strip_tool_separator(args)
 
         cache = CacheManager()
@@ -92,9 +93,9 @@ def execute_run(args: Namespace) -> int:
         if created:
             print_created_message(name, start_time)
 
-        binary = binaries.find_binary(prefix, name)
+        binary = binaries.find_binary(prefix, command)
         if binary is None:
-            raise BinaryNotFoundError(name)
+            raise BinaryNotFoundError(command)
 
         return run.run_in_prefix(prefix, binary, tool_args, activate=args.activate)
 

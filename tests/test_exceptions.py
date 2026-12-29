@@ -24,7 +24,7 @@ def test_binary_not_found_error():
     exc = BinaryNotFoundError("ruff")
     assert "ruff" in exc.error_message
     assert "cached environment" in exc.error_message
-    assert len(exc.hints) == 2
+    assert any("--spec" in hint for hint in exc.hints)
     assert isinstance(exc, CondaExecError)
 
 

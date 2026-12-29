@@ -38,6 +38,9 @@ ce --clean [OPTIONS] [TOOL]
 `--with MATCHSPEC`
 : Additional package to install in the ephemeral environment (repeatable). Values are full match specs. Example: `--with pytest --with "python=3.12"`.
 
+`--spec MATCHSPEC`
+: Package to install when `TOOL` is a command with another name (repeatable). Values are full match specs. Example: `--spec ripgrep rg`.
+
 `--activate`
 : Apply conda activation environment variables before running the tool. Sets `CONDA_PREFIX` and other activation variables, but does not run `activate.d` shell scripts. Most tools do not need this; use it for tools that depend on conda activation env vars.
 
@@ -67,7 +70,7 @@ ce --clean [OPTIONS] [TOOL]
 ### Arguments
 
 `TOOL`
-: Package to run, as a name or full match spec (e.g. `ruff` or `ruff>=0.4`). The binary name is extracted from the match spec automatically. If the argument is a path to an existing file, conda-exec runs it as a Python script instead (see [Script mode](#script-mode) below).
+: Package to run, as a name or full match spec (e.g. `ruff` or `ruff>=0.4`). The binary name is extracted from the match spec automatically. With `--spec`, this is only the command to run. If the argument is a path to an existing file, conda-exec runs it as a Python script instead (see [Script mode](#script-mode) below).
 
   See [Package specs](package-specs.md) for accepted match spec forms,
   quoting rules, channel behavior, and cache identity.

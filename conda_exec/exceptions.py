@@ -37,6 +37,7 @@ class BinaryNotFoundError(CondaExecError):
         self.error_message = f"binary '{binary}' not found in cached environment"
         self.hints = [
             f"the package may not provide a '{binary}' executable",
+            "run a command with another name with '--spec <package> <command>'",
             "check the package contents with 'conda search --info <package>'",
         ]
         super().__init__(self.error_message)

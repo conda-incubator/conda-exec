@@ -20,6 +20,8 @@ from conda_exec.execute import execute_run
 
 if TYPE_CHECKING:
     from argparse import ArgumentParser
+    from collections.abc import Callable
+    from pathlib import Path
 
 
 def test_parse_bare_tool(parser: ArgumentParser):
@@ -542,6 +544,53 @@ def test_execute_run_with_specs_reach_solver(
     assert "ruff" in received_specs[0]
     assert "pytest" in received_specs[0]
     assert "python=3.12" in received_specs[0]
+
+
+@pytest.mark.usefixtures("exec_home")
+@pytest.mark.parametrize(
+    ("argv", "specs", "key", "command"),
+    [
+        (["--spec", "ripgrep>=14", "rg"], ["ripgrep>=14"], "ripgrep--", "rg"),
+        (
+            ["--spec", "nodejs", "--spec", "git", "--with", "jq", "npx"],
+            ["nodejs", "git", "jq"],
+            "nodejs--",
+            "npx",
+        ),
+        (["--spec", "rseqc", "bam_stat.py"], ["rseqc"], "rseqc--", "bam_stat.py"),
+    ],
+    ids=["other-name", "several-specs", "command-ending-in-py"],
+)
+def test_execute_run_spec_separates_packages_from_command(
+    parser: ArgumentParser,
+    solver_calls: list[dict],
+    monkeypatch: pytest.MonkeyPatch,
+    argv: list[str],
+    specs: list[str],
+    key: str,
+    command: str,
+):
+    commands: list[str] = []
+    monkeypatch.setattr(
+        "conda_exec.binaries.find_binary",
+        lambda prefix, name: commands.append(name) or prefix,
+    )
+    monkeypatch.setattr("conda_exec.run.run_in_prefix", lambda *args, **kw: 0)
+
+    assert execute_run(parser.parse_args(argv)) == 0
+    assert solver_calls[0]["specs"] == specs
+    assert solver_calls[0]["key"].startswith(key)
+    assert commands == [command]
+
+
+def test_parse_spec_rejects_script_files(
+    parser: ArgumentParser,
+    write_script: Callable[..., Path],
+    capsys: pytest.CaptureFixture,
+):
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--spec", "numpy", str(write_script("print()"))])
+    assert "use --with" in capsys.readouterr().err
 
 
 def test_execute_run_channels_reach_solver(
