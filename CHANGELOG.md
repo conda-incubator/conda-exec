@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.5.0 (2026-12-29)
+
+This release needs conda 26.10 and Python 3.11 or later. Environments that older
+versions cached aren't used anymore, so every tool and script is installed again
+the first time it runs. To remove the old ones, run
+`conda exec --clean --all` after the upgrade.
+
+### Added
+
+- Scripts in any language can declare their packages and how to run them in a
+  `conda-script` block. The format is a draft, so running these scripts needs
+  the new `--script` option. (#60, #63)
+- `--script` also runs Python scripts without a file extension. (#60)
+- `--spec` installs a package that has another name than the command, as in
+  `conda exec --spec ripgrep rg`. (#59)
+- Python 3.15 is supported. (#44)
+
+### Changed
+
+- Dropped support for Python 3.10 and for conda versions before 26.10. (#60)
+- conda's progress output goes to stderr, so stdout only has the output of the
+  tool. (#61)
+- conda-exec lets the tool handle Ctrl+C and waits until it exits. If a signal
+  ends the tool, the exit code is 128 plus the number of the signal. (#47)
+
+### Fixed
+
+- Environments are installed where they stay. Before, Python tools, git and
+  Rscript pointed to a temporary directory that was gone. (#54)
+- `--refresh` keeps the old environment until the new one is installed, so a
+  failed refresh doesn't leave you without the tool. (#57)
+- Environments for another platform or another order of channels are no longer
+  mixed up. (#55)
+- `requires-python` is no longer ignored for scripts with a dependency such as
+  `python-dateutil`. (#56)
+- `--activate` no longer fails with a `TypeError`. (#42)
+- Tools are found in all directories where Windows packages install them.
+  (#45, #46, #60)
+
+### Documentation
+
+- Added a tutorial, a guide, and reference and explanation pages for scripts in
+  other languages, with examples for eleven languages. (#60, #62)
+
+### Packaging and CI
+
+- Every job tests the Python version it is named after. Before, all of them used
+  Python 3.14. (#44)
+- Run the macOS tests on one Python version, because there are often too few
+  macOS runners. (#43)
+- Updated GitHub Actions dependencies. (#40, #58)
+
 ## 0.4.0 (2026-06-22)
 
 ### Changed
