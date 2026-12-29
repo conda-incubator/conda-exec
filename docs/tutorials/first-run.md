@@ -28,7 +28,7 @@ ce ruff check .
 :::
 ::::
 
-On the first run, you will see a progress message while the environment is created:
+On the first run, you will see conda's progress while the environment is created, and then this message:
 
 ```text
 Creating environment for ruff... done (3.2s)

@@ -14,7 +14,8 @@ conda exec ruff check .
 
 conda-exec creates or reuses a cached environment, finds `ruff` inside that
 environment, and runs it with the remaining arguments. The tool's stdout,
-stderr, and exit code are forwarded directly.
+stderr, and exit code are forwarded directly. Progress messages of conda and
+conda-exec go to stderr, so you can redirect the output of a tool to a file.
 
 The standalone `ce` command uses the same parser and execution path:
 

@@ -139,6 +139,7 @@ def test_write_embedded_lock_replaces_existing_block(tmp_path: Path):
 def test_export_lock_content_uses_conda_exporter_api(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ):
     platforms: list[str] = []
 
@@ -149,6 +150,7 @@ def test_export_lock_content_uses_conda_exporter_api(
 
         def extrapolate(self, platform):
             platforms.append(platform)
+            print(f"Solving for {platform}")
             return f"env:{platform}"
 
     exporter = SimpleNamespace(
@@ -185,6 +187,7 @@ def test_export_lock_content_uses_conda_exporter_api(
 
     assert content == "env:linux-64\nenv:osx-arm64\n"
     assert platforms == ["linux-64", "osx-arm64"]
+    assert capsys.readouterr().out == ""
 
 
 def test_create_locked_environment_builds_conda_command(

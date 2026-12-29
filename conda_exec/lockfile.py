@@ -9,6 +9,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from contextlib import redirect_stdout
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -282,9 +283,11 @@ class ScriptLockManager:
                 ignore_channels=False,
                 channels=list(context.channels),
             )
-            environments = [
-                environment.extrapolate(platform) for platform in export_platforms
-            ]
+            # Solving for another platform prints progress to stdout.
+            with redirect_stdout(sys.stderr):
+                environments = [
+                    environment.extrapolate(platform) for platform in export_platforms
+                ]
             if exporter.multiplatform_export is not None:
                 return exporter.multiplatform_export(environments).rstrip() + "\n"
             if exporter.export is not None:
