@@ -47,6 +47,9 @@ ce --clean [OPTIONS] [TOOL]
 `--refresh`
 : Force re-creation of the cached environment.
 
+`--script`
+: Treat `TOOL` as a script file, whatever its name is. Scripts with a [`conda-script` block](#conda-script-block) need this option, because the format is a draft that can still change.
+
 `--lock`
 : Generate lock data for a script environment. Script-only.
 

@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import os
 import signal
 import subprocess
 import sys
-from typing import TYPE_CHECKING
+import tempfile
+from pathlib import Path
 
 from .binaries import bin_directories
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from .exceptions import CondaScriptError
 
 
 def build_activated_env(prefix: Path) -> dict[str, str]:
@@ -31,6 +31,30 @@ def build_activated_env(prefix: Path) -> dict[str, str]:
     for var in activation.get("unset_vars", []):
         env.pop(var, None)
     return env
+
+
+def build_script_env(prefix: Path) -> dict[str, str]:
+    """Like ``build_activated_env()``, but also run the ``activate.d`` scripts."""
+    if not (prefix / "etc" / "conda" / "activate.d").is_dir():
+        return build_activated_env(prefix)
+
+    from conda.base.context import context
+    from conda.utils import wrap_subprocess_call
+
+    code = "import json,os,sys;json.dump(dict(os.environ),open(sys.argv[1],'w'))"
+    with tempfile.TemporaryDirectory() as directory:
+        env_file = Path(directory) / "env.json"
+        # -I, so that a json.py in the current directory isn't imported.
+        dump_env = [sys.executable, "-I", "-c", code, str(env_file)]
+        wrapper, command = wrap_subprocess_call(
+            context.root_prefix, str(prefix), False, False, dump_env
+        )
+        # The environment's scripts may print, which isn't the script's output.
+        subprocess.run(command, stdout=subprocess.DEVNULL)  # noqa: S603
+        Path(wrapper).unlink(missing_ok=True)
+        if not env_file.is_file():
+            raise CondaScriptError("the environment could not be activated")
+        return json.loads(env_file.read_text())
 
 
 def run_command(command: list[str], env: dict[str, str] | None = None) -> int:

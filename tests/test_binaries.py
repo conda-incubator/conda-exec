@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from typing import TYPE_CHECKING
 
@@ -11,7 +12,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-from conda_exec.binaries import find_binary, find_python
+from conda_exec.binaries import find_binary, find_program, find_python
 
 
 @pytest.fixture
@@ -109,3 +110,22 @@ def test_is_within_prefix_oserror(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 
     monkeypatch.setattr("pathlib.Path.resolve", broken_resolve)
     assert is_within_prefix(tmp_path / "bin" / "ruff", tmp_path) is False
+
+
+@pytest.mark.parametrize("windows", [False, True], ids=["unix", "windows"])
+@pytest.mark.parametrize("with_directory", [False, True], ids=["name", "path"])
+def test_find_program(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, windows: bool, with_directory: bool
+):
+    monkeypatch.setattr("conda_exec.binaries.on_win", windows)
+    file_name = "gcc.exe" if windows else "gcc"
+    for directory in ("current", "bin"):
+        (tmp_path / directory).mkdir()
+        (tmp_path / directory / file_name).touch(mode=0o755)
+    monkeypatch.chdir(tmp_path / "current")
+
+    name = str(tmp_path / "bin" / "gcc") if with_directory else "gcc"
+    path = "" if with_directory else os.pathsep.join(["", str(tmp_path / "bin")])
+
+    assert find_program(name, path) == str(tmp_path / "bin" / file_name)
+    assert find_program("missing", path) is None

@@ -113,6 +113,18 @@ Common causes include missing support for conda's registered lockfile
 exporter/specifier plugins, lock data larger than the supported size limit,
 or using `--lock` on a script without metadata or `--with` specs.
 
+### CondaScriptError
+
+Raised when a script with a `conda-script` block can't be run.
+
+```text
+conda exec: conda-script error: <detail>
+```
+
+Common causes are a missing `--script` option, a block with a missing or
+unknown key, and an entrypoint with shell syntax that isn't supported, such as
+pipes.
+
 ### Script metadata parse error
 
 Raised when a `# /// script` block is malformed, unclosed, or contains

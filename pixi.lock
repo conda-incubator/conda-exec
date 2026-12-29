@@ -24823,5 +24823,5 @@ packages:
   requires_dist:
   - packaging>=22.0
   - rich>=13.0
-  - tomli>=1.0 ; python_full_version < '3.11'
+  - tomli>=2.4.1 ; python_full_version < '3.15'
   requires_python: '>=3.10'

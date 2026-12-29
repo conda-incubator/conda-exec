@@ -69,6 +69,9 @@ conda exec script.py
 # Record a repeatable script environment
 conda exec --lock script.py
 
+# Run a script in any language with a conda-script block (experimental)
+conda exec --script hello.c
+
 # Force re-creation of cached environment
 conda exec --refresh ruff check .
 ```

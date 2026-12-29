@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import os
 import sys
 import time
 from pathlib import Path
@@ -15,12 +17,13 @@ from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from rich.console import Console
 from rich.markup import escape
 
-from . import binaries, run, script
+from . import binaries, conda_script, entrypoint, run, script
 from .cache import CacheManager
 from .cli import tool_looks_like_script
 from .exceptions import (
     BinaryNotFoundError,
     CondaExecError,
+    CondaScriptError,
     InvalidToolMatchSpecError,
     PyPIDependencyError,
     PythonVersionError,
@@ -70,8 +73,14 @@ def execute_run(args: Namespace) -> int:
         return 2
 
     script_path = Path(tool)
-    if tool_looks_like_script(tool) and script_path.is_file():
-        return execute_script(args, script_path)
+    looks_like_script = args.script or tool_looks_like_script(tool)
+    # The suffix is only for a hint to use --script with files such as "hello.R".
+    if (looks_like_script or script_path.suffix) and script_path.is_file():
+        conda_script_rc = execute_conda_script(args, script_path)
+        if conda_script_rc is not None:
+            return conda_script_rc
+        if looks_like_script:
+            return execute_script(args, script_path)
 
     try:
         specs = (args.specs or [tool]) + (args.with_specs or [])
@@ -118,6 +127,53 @@ def check_requires_python(prefix: Path, requires_python: str) -> None:
 
     if python_rec.version not in specifier:
         raise PythonVersionError(requires_python, python_rec.version)
+
+
+def execute_conda_script(args: Namespace, script_path: Path) -> int | None:
+    """Run a script from its ``conda-script`` block, or return None without one."""
+    try:
+        block = conda_script.read_block(script_path)
+        if block is None:
+            return None
+        if not args.script:
+            raise CondaScriptError(
+                "support for conda-script is experimental",
+                ["add --script to run this script"],
+            )
+        if args.lock:
+            raise CondaScriptError("--lock doesn't work with conda-script")
+
+        metadata = conda_script.parse_block(block)
+        variables = {"SCRIPT": str(script_path.resolve()), "CACHE": ""}
+        # Report syntax errors before installing anything.
+        entrypoint.parse(metadata.entrypoint, variables)
+
+        channels = metadata.channels + (args.channel or [])
+        specs = metadata.specs + (args.with_specs or [])
+        cache = CacheManager()
+        key = cache.cache_key("script", specs, channels)
+
+        start_time = time.monotonic()
+        prefix, created = cache.get_or_create(key, specs, channels, args.refresh)
+
+        if created:
+            print_created_message("script", start_time)
+
+        # Scripts can share an environment, so each one gets its own folder in it.
+        script_id = hashlib.sha256(os.fsencode(variables["SCRIPT"])).hexdigest()[:16]
+        cache_dir = prefix / "conda-exec" / script_id / "cache"
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        variables["CACHE"] = str(cache_dir)
+
+        return entrypoint.run(
+            entrypoint.parse(metadata.entrypoint, variables),
+            strip_tool_separator(args),
+            run.build_script_env(prefix),
+        )
+
+    except CondaExecError as exc:
+        print_exec_error(exc)
+        return 1
 
 
 def execute_script(args: Namespace, script_path: Path) -> int:

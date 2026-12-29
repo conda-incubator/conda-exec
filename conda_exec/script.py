@@ -11,6 +11,7 @@ from .exceptions import ScriptMetadataError
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    from typing import Any
 
 MAX_SCRIPT_SIZE = 10 * 1024 * 1024
 
@@ -63,18 +64,22 @@ def parse_script_metadata(path_or_text: str) -> ScriptMetadata | None:
     return parse_script_metadata_block(toml_str)
 
 
-def parse_script_metadata_block(toml_str: str) -> ScriptMetadata:
-    """Parse PEP 723 TOML metadata content into structured metadata."""
-    if sys.version_info >= (3, 11):
+def load_toml(toml_str: str) -> dict[str, Any]:
+    """Parse TOML 1.1, which the standard library supports since Python 3.15."""
+    if sys.version_info >= (3, 15):
         import tomllib
     else:
         import tomli as tomllib
 
     try:
-        data = tomllib.loads(toml_str)
+        return tomllib.loads(toml_str)
     except Exception as exc:
         raise ScriptMetadataError(f"failed to parse TOML: {exc}") from exc
 
+
+def parse_script_metadata_block(toml_str: str) -> ScriptMetadata:
+    """Parse PEP 723 TOML metadata content into structured metadata."""
+    data = load_toml(toml_str)
     requires_python = data.get("requires-python")
     pypi_deps = data.get("dependencies", [])
 
